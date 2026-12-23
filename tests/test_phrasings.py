@@ -75,3 +75,34 @@ def test_phrasing_is_understood(text, expected):
     u = understand(text, TODAY)
     for field, value in expected.items():
         assert u.has(value) if field == "i" else getattr(u, field) == value
+
+
+@pytest.mark.parametrize("text,days,slot", [
+    ("come tomorrow before noon", D(24), "morning"), ("tomorrow morning, actually Friday evening", D(25), "evening"),
+    ("Kal subah bhejo. Nahi ruko, shaam ko", D(24), "evening"), ("I ordered it, maybe come tomorrow evening", D(24), "evening")])
+def test_corrections_and_limits(text, days, slot):
+    u = understand(text, TODAY)
+    assert (u.dates, u.slot, u.has(I.WHO_ORDERED)) == (days, slot, False)
+
+
+@pytest.mark.parametrize("text", [
+    "don't text me again please", "no more WhatsApp", "take me off your list", "mujhe message nahi chahiye", "मुझे मैसेज नहीं चाहिए", "इसके बाद संदेश न भेजें",
+    "எனக்கு இனி மெசேஜ் வேண்டாம்", "மெசேஜ் பண்ணாதீங்க", "leave me alone"])
+def test_ways_to_say_stop(text):
+    assert understand(text, TODAY).has(I.STOP)
+
+
+@pytest.mark.parametrize("text", [
+    "I did not get your message", "don't message me before 6", "aapka message nahi mila", "deliver near the bus stop, text me when you come",
+    "mera phone band tha, message nahi dekha", "tomorrow morning", "stop by tomorrow evening", "मैसेज नहीं मिला", "மெசேஜ் பார்க்கவில்லை"])
+def test_opting_out_needs_a_clear_request(text):
+    assert not understand(text, TODAY).has(I.STOP)
+
+
+@pytest.mark.parametrize("text,intent,expected", [
+    ("Flat 3, Lake Road, near police station, 226010", I.FRAUD, False), ("I will complain to the police", I.FRAUD, True),
+    ("biwi se baat karke bataunga", I.HUMAN, False), ("manager se baat karwao", I.HUMAN, True),
+    ("don't remember ordering this", I.NOT_ORDERED, False), ("don't remember ordering this", I.WHO_ORDERED, True),
+    ("I never ordered this", I.WHO_ORDERED, False), ("discount do warna nahi lunga", I.REFUSE, False)])
+def test_close_calls(text, intent, expected):
+    assert understand(text, TODAY).has(intent) is expected

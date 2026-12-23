@@ -10,6 +10,10 @@ RESQ_LIVE_TMS=1 pytest -m live  # real sandbox, about 3 minutes because of the r
 
 Live tests create their own free sandbox tenants. They need no key.
 
+## Phase 6 results (23 Dec 2026)
+
+The offline suite now has **961 tests, all passing**. New: 9 tests of the scorer itself, the 181 unseen conversations as regression tests, and 30 more phrasings, including what is and is not a request to stop. Scores and their limits are in [evaluation.md](evaluation.md).
+
 ## Phase 5 results (23 Dec 2026)
 
 | Suite | Tests | Result |
@@ -47,7 +51,7 @@ Each live conversation loses the reply to its first TMS write on purpose. They c
 
 ### How to read the 300 out of 300
 
-It is **not an accuracy score**. The parser was developed against these conversations, so the result shows only that they are handled. As a fairer check, 51 new phrasings were written after the parser: **42 of 51 were understood at the first attempt**. The other nine were then fixed. All 51 are now a regression test, so that set is no longer unseen. Claude wrote those phrasings, not real customers. The Phase 6 evaluation will report on the 300 conversations separately.
+It is **not an accuracy score**. The parser was developed against these conversations, so the result shows only that they are handled. As a fairer check, 51 new phrasings were written after the parser: **42 of 51 were understood at the first attempt**. The other nine were then fixed. All 51 are now a regression test, so that set is no longer unseen. Claude wrote those phrasings, not real customers. The full evaluation is in [evaluation.md](evaluation.md).
 
 ### Not tested
 

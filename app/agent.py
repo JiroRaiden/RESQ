@@ -474,7 +474,8 @@ class Agent:
             return self._handoff(conv, "CUSTOMER_REPORTS_DONE")
         if u.has(Intent.HUMAN) and not (u.has_address or u.has(Intent.PREPAID) or (u.dates and u.slot)):
             return self._handoff(conv, "CUSTOMER_ASKED")
-        if u.has(Intent.UNSURE_ORDER) and (u.has(Intent.NOT_ORDERED) or m.pending_kind == "not_ordered"):
+        if u.has(Intent.WHO_ORDERED) or u.has(Intent.UNSURE_ORDER) and (
+                u.has(Intent.NOT_ORDERED) or m.pending_kind == "not_ordered"):
             return self._handoff(conv, "UNSURE_WHO_ORDERED")
         if conv.state is S.RTO_CONFIRMED:
             if u.has(Intent.CONFIRM, Intent.GREETING) and not u.has(Intent.WANTS_ORDER) and not actionable:

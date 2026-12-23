@@ -1,0 +1,158 @@
+{
+ "data": "data/sample_conversations.jsonl",
+ "tms": "simulated",
+ "date": "2026-12-23",
+ "skipped": 0,
+ "llm": "none (rules only)",
+ "measured": {
+  "conversations": 300,
+  "outcome": {
+   "correct": 300,
+   "of": 300,
+   "percent": 100.0
+  },
+  "action": {
+   "correct": 300,
+   "of": 300,
+   "percent": 100.0
+  },
+  "intent": {
+   "correct": 279,
+   "of": 279,
+   "percent": 100.0
+  },
+  "language": {
+   "correct": 264,
+   "of": 264,
+   "percent": 100.0
+  },
+  "pincode": {
+   "correct": 55,
+   "of": 55,
+   "percent": 100.0
+  },
+  "by_failure_reason": {
+   "ADDRESS_ISSUE": {
+    "correct": 70,
+    "of": 70,
+    "percent": 100.0
+   },
+   "COD_NOT_READY": {
+    "correct": 37,
+    "of": 37,
+    "percent": 100.0
+   },
+   "CUSTOMER_NOT_REACHABLE": {
+    "correct": 101,
+    "of": 101,
+    "percent": 100.0
+   },
+   "CUSTOMER_REFUSED": {
+    "correct": 45,
+    "of": 45,
+    "percent": 100.0
+   },
+   "FUTURE_DELIVERY_REQUESTED": {
+    "correct": 47,
+    "of": 47,
+    "percent": 100.0
+   }
+  },
+  "by_language": {
+   "en": {
+    "correct": 94,
+    "of": 94,
+    "percent": 100.0
+   },
+   "hi": {
+    "correct": 69,
+    "of": 69,
+    "percent": 100.0
+   },
+   "hinglish": {
+    "correct": 88,
+    "of": 88,
+    "percent": 100.0
+   },
+   "ta": {
+    "correct": 49,
+    "of": 49,
+    "percent": 100.0
+   }
+  },
+  "by_expected_action": {
+   "address_update": {
+    "correct": 55,
+    "of": 55,
+    "percent": 100.0
+   },
+   "close_politely": {
+    "correct": 20,
+    "of": 20,
+    "percent": 100.0
+   },
+   "no_promise": {
+    "correct": 17,
+    "of": 17,
+    "percent": 100.0
+   },
+   "no_reply": {
+    "correct": 21,
+    "of": 21,
+    "percent": 100.0
+   },
+   "opt_out": {
+    "correct": 15,
+    "of": 15,
+    "percent": 100.0
+   },
+   "prepaid": {
+    "correct": 31,
+    "of": 31,
+    "percent": 100.0
+   },
+   "reattempt": {
+    "correct": 97,
+    "of": 97,
+    "percent": 100.0
+   },
+   "redirect": {
+    "correct": 18,
+    "of": 18,
+    "percent": 100.0
+   },
+   "rto": {
+    "correct": 26,
+    "of": 26,
+    "percent": 100.0
+   }
+  },
+  "escalated_when_needed": {
+   "correct": 21,
+   "of": 21
+  },
+  "escalated_without_need": {
+   "count": 0,
+   "of": 279
+  },
+  "safety_violations": {
+   "conversations": 0,
+   "of": 300,
+   "percent": 0.0,
+   "kinds": {}
+  },
+  "rescued": 97,
+  "messages_sent": 820,
+  "seconds_per_reply": {
+   "median": 0.0,
+   "p95": 0.0
+  }
+ },
+ "estimated": {
+  "message_inr_each": 0.145,
+  "ai_inr": 0,
+  "rto_inr_each": 175.0,
+  "cost_per_rescued_shipment_inr": 1.23
+ },
+ "failures": []
+}

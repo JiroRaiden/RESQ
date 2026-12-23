@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 23 Dec 2026, after Phase 5. "Completed" means built and covered by passing tests.
+Updated 23 Dec 2026, after Phase 6. "Completed" means built and covered by passing tests.
 
 ## Completed
 
@@ -28,6 +28,7 @@ Updated 23 Dec 2026, after Phase 5. "Completed" means built and covered by passi
 | One reminder per conversation, then a person | Offline tests; live run in Chrome |
 | Customer simulator in four languages | Offline tests; live run in Chrome |
 | NDR polling on a schedule, when `RESQ_TMS_API_KEY` is set | Offline test of one run |
+| Evaluation of 300 pilot and 181 unseen conversations | [evaluation.md](evaluation.md); 40 also run live |
 
 ## Partially completed
 
@@ -41,7 +42,7 @@ Updated 23 Dec 2026, after Phase 5. "Completed" means built and covered by passi
 
 ## Not implemented
 
-Evaluation script and report (Phase 6); Docker, deployment, walkthrough notes and full README (Phase 7).
+Docker, deployment, walkthrough notes and full README (Phase 7).
 
 ## Waiting on something external
 

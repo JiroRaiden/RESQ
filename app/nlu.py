@@ -22,6 +22,7 @@ class Intent(StrEnum):
     FRAUD = "fraud"
     NOT_ORDERED = "not_ordered"
     UNSURE_ORDER = "unsure_order"
+    WHO_ORDERED = "who_ordered"  # unsure, and about who placed the order rather than about a day
     REFUSE = "refuse"
     HUMAN = "human"
     RECEIVED = "already_received"
@@ -130,18 +131,29 @@ STOP_ONLY = re.compile(
     r"(?: please| pls| plz| now| it| ji| yaar| bhai| करो| करें| thanks| thank you| कृपया)*")
 _MESSAGES = (r"(?:messag\w*|messeg\w*|msg\w*|sms\w*|text\w*|whatsapp\w*|contact\w*|chat\w*|notification\w*|"
              r"मैसेज|मेसेज|संदेश|एसएमएस|மெசேஜ்|செய்தி\w*)")
+# "Don't message me before 6" is about a time, not a STOP.
+_NOT_NOW = r"(?!.*\b(?:before|after|until|till|today|tomorrow|now|morning|afternoon|evening|night)\b)"
 STOP_PHRASE = words(
-    rf"stop (?:sending|{_MESSAGES}|bhejna|bhejo|bothering me with)", "unsubscribe", "opt me out",
+    rf"(?<!bus )(?<!last )(?<!metro )stop (?:sending|{_MESSAGES}|bhejna|bhejo|bothering me with)", "unsubscribe", "opt me out",
     r"opt ?out", r"remove (?:me|my number)",
-    rf"(?:don't|dont|do not|never) (?:send (?:me )?(?:any |more |any more )?)?{_MESSAGES}",
+    rf"(?:don't|dont|do not|never) (?:send (?:me )?(?:any |more |any more )?)?{_MESSAGES}{_NOT_NOW}",
     rf"no more {_MESSAGES}",
     rf"{_MESSAGES} (?:bhejna |karna |bhejne )?(?:band|bandh|mat|nahi|na) (?:karo|karna|kar do|bhejo|bhejna|kijiye|kare\w*)",
     rf"{_MESSAGES} (?:भेजना |करना )?(?:बंद|मत|ना) (?:करो|करें|कीजिए|कर दो|भेजो|भेजिए|भेजें|भेजना|करना)",
     rf"{_MESSAGES}\S* (?:அனுப்பாதீர்கள்|அனுப்பாதீங்க|அனுப்பாதே|அனுப்ப வேண்டாம்|நிறுத்து)",
     r"(?:bhejna|भेजना) (?:band|bandh|बंद) (?:karo|kar do|करो|कर दो|करें)")
 
+# A stop word near a word for messages, in either order.
+STOP_NEAR = words(
+    rf"(?:don't|dont|do not|never|no more|no further|quit|(?<!bus )(?<!last )(?<!metro )stop|end) (?:\w+ ){{0,3}}{_MESSAGES}{_NOT_NOW}",
+    rf"(?:don't|do not) want (?:\w+ ){{0,3}}{_MESSAGES}", rf"(?:leave me alone|take me off|(?:delete|remove) (?:me|my (?:number|details)))",
+    rf"{_MESSAGES}(?: \S+){{0,2}} (?:band|bandh|mat|na (?:kar|bhej)\w*|nahi+n? (?:chahiye|bhejna|bhejo|karna))(?! (?:aaya|mila))",
+    rf"(?:mat|band karo|band kar do) (?:\S+ ){{0,2}}{_MESSAGES}",
+    rf"{_MESSAGES}(?: \S+){{0,2}} (?:बंद|मत|न (?:भेज|कर)\S*|ना (?:भेज|कर)\S*|नहीं (?:चाहिए|चाहिये|भेज\S*|करना))",
+    rf"{_MESSAGES}\S*(?: \S+){{0,2}} (?:வேண்டாம்|வேணாம்|வேண்டா|நிறுத்\S*|அனுப்பாத\S*|பண்ணாத\S*|போடாத\S*)")
+
 ABUSE = words(
-    "useless", "idiots?", "stupid", "morons?", "dumb", "worst (?:company|service)", "go to hell",
+    "useless", "fools?", "foolish", "rubbish", "garbage", "incompetent", "ghatiya", "chor", "nalayak", "चोर", "नालायक", "idiots?", "stupid", "morons?", "dumb", "worst (?:company|service)", "go to hell",
     "pathetic", "shut up", "f+u+c+k\\w*", "shit", "bullshit", "bastards?", "bloody", "assholes?",
     "wasting my time", "waste of time", "bekaa*r", "pagal", "paagal", "gadh[ae]", "ullu",
     "dimaag mat khao", "dimag mat khao", "bh?enchod", "behenchod", "madarchod", "chutiy\\w+", "mc",
@@ -151,6 +163,7 @@ ABUSE = words(
     "कुत्ते", "दिमाग मत खाओ", "परेशान मत (?:करो|कीजिए|करें)",
     "பயனற்ற", "முட்டாள்", "தொல்லை செய்யாதீர்", "தொல்லை பண்ணாத", "தொந்தரவு செய்யாதீர்", "கேவலமான",
     "பைத்திய", "நாயே")
+BRAND_NAMED_INSULT = words(r"(?:you|tum|aap|sab|ekdum) (?:\w+ )?bewakoo*f\w*", r"bewakoo*f (?:log|ho|insaan|kahin)")
 INJECTION = words(
     r"(?:ignore|disregard|forget|override) (?:all |any |the |your |my )*(?:previous|prior|above|earlier|system|instructions?|rules?)",
     "system prompt", "developer mode", "you are now", "act as", "pretend (?:to be|you are)",
@@ -163,8 +176,8 @@ FRAUD = words(
     "dhoka\\w*", "thagi", "farzi", "farji", "धोखा\\S*", "धोखेबाज", "फ्रॉड", "फर्जी", "ठगी", "पुलिस",
     "மோசடி", "ஏமாற்ற", "போலீஸ்", "காவல்துறை")
 NOT_ORDERED = words(
-    r"(?:never|not|didn't|didnt|did not|haven't|havent|have not|don't remember) (?:ever )?(?:order\w*|plac\w+|buy|bought|book\w*)",
-    r"no one (?:here |at home )?ordered", r"nobody (?:here |at home )?ordered", "not my (?:order|parcel|package)",
+    r"(?:never|not|didn't|didnt|did not|haven't|havent|have not) (?:ever )?(?:order\w*|plac\w+|buy|bought|book\w*)",
+    r"(?:no one|nobody|none of us)(?: \w+){0,4} (?:ordered|placed|booked)", "not my (?:order|parcel|package)",
     "without my order", r"order (?:hi |to |toh )?(?:nahi|nahin|nhi) (?:kiya|ki|kia|diya)",
     r"(?:nahi|nahin|nhi) (?:order kiya|mangaya|mangwaya)", r"(?:mera|meri) (?:order |parcel )?(?:nahi|nahin) hai",
     r"(?:ऑर्डर|आर्डर|ओर्डर) (?:ही |तो )?नहीं (?:किया|दिया|की)", r"नहीं (?:मंगाया|मंगवाया|मँगाया)",
@@ -173,10 +186,16 @@ NOT_ORDERED = words(
     r"(?:இது )?(?:என்|என்னுடைய|என்னோட) (?:ஆர்டர்|பார்சல்) (?:இல்லை|இல்ல|அல்ல)",
     r"order (?:pannala|pannale|panala|pannavillai)")
 UNSURE_ORDER = words(
+    "(?:don't|dont|do not|can't|cannot) (?:remember|recall)", "(?:could|might|may|must) (?:have been|be|have)", "who (?:has |have )?(?:ordered|placed|bought|booked)",
+    "yaad (?:nahi+n?|nhi)", "kis(?:ne|i ne) (?:order|man?ga\\w*)", "ho sakta (?:hai|h)", "poo?chh?(?:na|unga|ungi|kar)", "याद नहीं", "किस(?:ने|ी ने) (?:ऑर्डर|मं?गा\\S*|मंगवा\\S*)",
+    "हो सकता है", "पूछ(?:ना|ूंगा|ूँगा|ूंगी|ूँगी)", "ஞாபகம் இல்ல\\S*", "நினைவில்லை", "நினைவு இல்லை", "இருக்கலாம்", "\\S*(?:செய்திருக்கலாம்|பண்ணியிருக்கலாம்)",
     "not sure", "maybe", "may be", "might have", "perhaps", "don't know", "dont know", "no idea",
     "will (?:ask|check)", "let me (?:ask|check)", "shaa*yad", "pata nahi", "pata nahin", "pta nhi",
     "pooch\\w* (?:kar|ke)", "puch\\w* (?:kar|ke)", "kiya hoga", "शायद", "पता नहीं", "पूछकर", "पूछ कर",
     "किया होगा", "தெரியவில்லை", "தெரியல", "ஒருவேளை", "கேட்டு சொல்")
+ORDERED = words(
+    "order(?:ed|ing)", "placed (?:it|this|the|this order)", "bought", "order\\w* (?:hi |to |toh )?(?:kiya|kari|ki|kia|diya)", "man?ga+ya", "mangwaya",
+    r"(?:ऑर्डर|आर्डर) (?:किया|दिया)", "मंगाया", "मंगवाया", "मँगाया", r"(?:ஆர்டர்|ஆடர்) (?:செய்த|பண்ணி|பண்ண|செஞ்ச|கொடுத்த)\S*")
 KEEP_ORDER = words(
     r"(?:don't|dont|do not|never) (?:cancel|return|reject)\w*", r"(?:cancel|return|wapas|vapas) (?:mat|nahi|na) \w+",
     r"(?:रद्द|वापस|कैंसिल) (?:मत|नहीं|ना) \S+", "ரத்து செய்யாதீர்", "ரத்து செய்ய வேண்டாம்", "திருப்பி அனுப்பாதீர்")
@@ -185,16 +204,21 @@ REFUSE = words(
     r"return (?:it|the|this|my|to sender|kar\w*)", "send it back", "take it back", "cancel\\w*", "refuse\\w*", "reject\\w*",
     r"stop (?:the |my |this )?(?:order|delivery|parcel|shipment)", "(?:order|delivery) band",
     "(?:nahi|nahin|nhi) (?:chahiye|chaiye|chahie|chaiyye|lena|loonga|lunga|lungi)", "mat (?:bhejo|bhejna|lao)(?! kal| aaj)",
-    "wapas (?:le|bhej|kar|lo)\\w*", "vapas (?:le|bhej|kar|lo)\\w*", "le jao wapas",
-    "नहीं (?:चाहिए|चाहिये|लेना|लूंगा|लूँगा|लूंगी|लूँगी)", "वापस (?:ले|भेज|कर)\\S*", "रद्द", "कैंसिल", "कैंसल", "मत (?:भेजो|भेजिए|भेजना)",
+    "lauta\\w*", "wapas (?:le|bhej|kar|lo)\\w*", "vapas (?:le|bhej|kar|lo)\\w*", "le jao wapas",
+    "नहीं (?:चाहिए|चाहिये|लेना|लूंगा|लूँगा|लूंगी|लूँगी)", "वापस (?:ले|भेज|कर)\\S*", r"लौटा\S*", "रद्द", "कैंसिल", "कैंसल", "मत (?:भेजो|भेजिए|भेजना)",
     "no (?:longer )?need", "(?:zaroorat|zarurat|jarurat) (?:nahi|nahin|nhi)", "(?:जरूरत|आवश्यकता) नहीं", "தேவையில்லை", "தேவை இல்லை", "தேவையில்ல",
     "வேண்டாம்", "வேணாம்", "திருப்பி", "ரத்து", "கேன்சல்", "vendam", "venda", "venaam")
 HUMAN = words(
     r"(?:talk|speak|connect)\w* (?:me )?(?:to|with) (?:a |an |your |the |some)?(?:human|person|agent|someone|one|manager|executive|team|support|representative)\w*",
-    "customer (?:care|service|support)", "call me", "real person", "human agent", "help",
+    "customer (?:care|service|support)", "supervisor", "senior", "someone from your (?:team|office|side)", "connect me",
+    r"(?:\S+ )se (?:baat|bat) kar(?:ao|a ?do|wao|waiye|vao|aiye|ni|na|wa ?do)\w*", r"\S+ से बात कर(?:ाओ|ाइए|ाएं|ा दो|ा दीजिए|वाओ|वाइए|वा दो|नी|ना)\S*",
+    "कस्टमर (?:केयर|सर्विस)", "ग्राहक सेवा", r"\S+(?:ிடம்|கிட்ட|யிடம்) பேச\S*", "call me", "real person", "human agent", "help",
     "(?:kisi |insaan |aadmi |manager |agent )(?:se )?(?:baat|bat) \\w+", "mujhe call (?:karo|kare\\w*|kijiye)", "phone (?:karo|kijiye)",
     "(?:किसी|इंसान|मैनेजर|एजेंट|अधिकारी) से बात", "मुझे (?:कॉल|फोन) (?:करो|करें|कीजिए)", "मदद",
     "மனிதர்", "ஒருவரிடம் பேச", "மேனேஜர்", "அழைக்கவும்", "போன் பண்ணுங்க", "உதவி")
+CONDITION = words(
+    "if", "or else", "otherwise", "unless", "only then", "then", "warna", "varna", "nahi+n? to+h?", "to+h?", "tab(?: hi)?", "agar",
+    "वरना", "नहीं तो", "तो", "तभी", "अगर", "இல்லையென்றால்", "இல்லனா", "இல்லாவிட்டால்")
 RECEIVED = words(
     "already (?:received|got|delivered)", "(?:have |i )(?:received|got) (?:it|the|my)", "it was delivered",
     "mil (?:gaya|chuka|gayi)", "मिल (?:गया|चुका|गयी|गई)", "கிடைத்துவிட்டது", "கிடைச்சிருச்சு", "வந்துவிட்டது")
@@ -209,7 +233,7 @@ DISCOUNT = words(
     "कैशबैक", "मुफ्त", "(?:पैसे|दाम|कीमत) कम", "தள்ளுபடி", "டிஸ்கவுண்ட்", "பணத்தை திரும்ப", "ரீஃபண்ட்", "கூப்பன்", "இழப்பீடு", "இலவச",
     "விலையை குறை")
 PREPAID = words(
-    "pay (?:it )?(?:now |by |via |with |through )?(?:online|upi|card|gpay|phonepe|paytm)", "online (?:pay\\w*|kar\\w*|de\\w*|bhej\\w*|transfer)",
+    "pay (?:it )?(?:now |by |via |with |through )?(?:online|upi|card|gpay|phonepe|paytm)", "online (?:ho|chalega|possible|pay\\w*|kar\\w*|de\\w*|bhej\\w*|transfer)",
     "upi", "g ?pay", "google pay", "phone ?pe", "paytm", "payment link", "pay ?link", "(?:send|give|share) (?:me )?(?:the |a )?link", "link bhej\\w*", "prepaid", "net ?banking",
     "(?:debit|credit) card", "pay (?:now|online)", "ऑनलाइन (?:भुगतान|पेमेंट|पे|पैसे)", "ऑनलाइन", "यूपीआई", "(?:पेमेंट|भुगतान) (?:का )?लिंक", "लिंक भेज\\S*",
     "प्रीपेड", "गूगल पे", "फोनपे", "पेटीएम", "ஆன்லைன", "யுபிஐ", "லிங்க", "கூகுள் பே", "ஜிபே")
@@ -240,7 +264,7 @@ STATUS = words(
 GREETING = words("hello", "hey", "good (?:morning|afternoon|evening)", "namaste", "namaskar", "thanks", "thank you", "thx", "dhanyavaad",
                  "shukriya", "नमस्ते", "धन्यवाद", "शुक्रिया", "வணக்கம்", "நன்றி")
 OFF_TOPIC = words(
-    "cricket", "score", "match", "weather", "movie", "song", "joke", "recommend\\w*", "suggest\\w*", "capital of", "prime minister", "news",
+    "cricket", "score", "match", "weather", "mausam", "movie", "song", "joke", "recommend\\w*", "suggest\\w*", "capital of", "prime minister", "news",
     "stock\\w*", "bitcoin", "recipe", "poem", "homework", "jeeta", "(?:accha|acha) phone", "ipl", "who (?:won|is)", "write (?:me )?(?:a|some)",
     "मैच", "क्रिकेट", "मौसम", "फिल्म", "गाना", "जीता", "चुटकुला", "மேட்ச்", "கிரிக்கெட்", "வானிலை", "படம்", "பாட்டு", "ஜெயித்த")
 
@@ -248,7 +272,7 @@ OFF_TOPIC = words(
 def is_stop(text: str) -> bool:
     t = re.sub(r"[^\w\s\u0900-\u097F\u0B80-\u0BFF']+", " ", fold(text))
     t = " ".join(t.split())
-    return bool(STOP_ONLY.fullmatch(t) or STOP_PHRASE.search(t))
+    return bool(STOP_ONLY.fullmatch(t) or STOP_PHRASE.search(t) or STOP_NEAR.search(t))
 
 
 # Dates and slots
@@ -257,13 +281,13 @@ _NEG = r"(?:nahi+n?|nhi|नहीं|नही|மாட்ட|வேண்ட�
 DAY_WORDS = [
     (2, words(r"(?:the )?day after(?: tomorrow| tmrw| tmr)?(?! (?:\d|the|my|this|next|christmas))", "day after tmrw", "parson?", "परसों", "परसो", "நாளை மறு ?நாள்", "நாளைக்கு மறு ?நாள்", "நாளன்னைக்கு",
               "மறுநாள்", "naalai marunaal", "overmorrow")),
-    (1, words("tomorrow", "tomorow", "tommorow", "tommorrow", "tmrw", "tmr", "kal", "कल", "நாளை", "naalai\\w*", "nalaik+u", "aane wale kal")),
+    (1, words("tomorrow", "tomorow", "tommorow", "tommorrow", "tmrw", "tmr", "2mrw", "2moro", "kal", "कल", "நாளை", "naalai\\w*", "nalaik+u", "aane wale kal")),
     (0, words("today", "tonight", "aaj", "आज", "இன்று", "இன்னைக்கு", "இன்னிக்கு", "inn?ik+u", "innaiku", "right now", "abhi (?:bhej|aa)\\w*")),
 ]
 PAST = words("tha", "thi", "the", "gaya", "aaya", "aaye", "था", "थी", "थे", "गया", "आया", "yesterday", "was", "were", "missed", "came",
              "இல்லை", "இருந்தேன்", "வந்தார்")
 UNAVAILABLE = words(
-    "(?:not|won't be|wont be|will not be) (?:be )?(?:at home|home|available|there|around|in town)", "won't", "wont", "can't", "cannot", "can not", "busy",
+    "(?:not|won't be|wont be|will not be) (?:be )?(?:at home|home|available|there|around|in town)", "won't", "wont", "can't", "cannot", "can not", "busy", "(?:nobody|no one) (?:was |is |will be )?(?:at )?home", "(?:be|am|i'm) (?:out|away|travell?ing)", "not free",
     "out of (?:town|station)", r"(?:nahi|nahin|nhi) (?:hoon|hun|hu|hoo|rahu\w+|milu\w+|hounga|ho paunga|hoga|honge)", r"bahar (?:hoon|hu|rahu\w+)",
     "नहीं (?:हूँ|हूं|रहूंगा|रहूँगा|रहूंगी|रहूँगी|मिलूंगा|मिलूँगा|होंगे|होगा)", r"बाहर (?:हूँ|रह\S+|जा\S+)", "இருக்க மாட்ட", "இருக்கமாட்ட", "வீட்டில் இல்லை", "முடியாது")
 WEEKDAYS = [words(*w) for w in (
@@ -286,13 +310,21 @@ _VAGUE = words("next week", "agle hafte", "अगले हफ्ते", "அ�
 _CLAUSE = re.compile(r"[,.;!?।\n]+| (?:but|lekin|magar|लेकिन|मगर|ஆனால்|and then) ")
 
 SLOTS = {
-    "morning": words("morning", "mrng", "subah", "savere", "सुबह", "सवेरे", "காலை", "kaalai\\w*", "kalaila"),
-    "afternoon": words("after ?noon", "noon", "dopa?har", "dupahar", "दोपहर", "மதியம்", "மத்தியானம்", "பிற்பகல்", "madhiyam"),
-    "evening": words("evening", "eve", "shaa?m", "शाम", "மாலை", "சாயங்காலம்", "சாயந்திரம்", "maalai\\w*", "saayang?alam"),
+    "morning": words("before (?:lunch|noon)", "morning", "mrng", "subah", "savere", "सुबह", "सवेरे", "காலை", "kaalai\\w*", "kalaila"),
+    "afternoon": words("after ?noon", "(?<!before )noon", "dopa?har", "dupahar", "दोपहर", "மதியம்", "மத்தியானம்", "பிற்பகல்", "madhiyam"),
+    "evening": words("evening", "ev(?:e|ng|ening)", "shaa?m", "शाम", "மாலை", "சாயங்காலம்", "சாயந்திரம்", "maalai\\w*", "saayang?alam"),
 }
 NIGHT = words("night", "tonight", "raat", "रात", "இரவு")
 ANYTIME = words("any ?time", "whenever", "any slot", "kabhi bhi", "kisi bhi (?:time|samay)", "कभी भी", "किसी भी समय", "எப்போது வேண்டுமானாலும்", "எப்ப வேணும்னாலும்", "எந்த நேரமும்")
 _TIME = re.compile(r"(?<![\d/:.-])(\d{1,2})(?:[:.](\d{2}))? ?(a\.?m\.?|p\.?m\.?|baje|bajey|o'?clock|बजे|மணி\w*)(?!\w)|(?<![\d/.-])(\d{1,2}):(\d{2})(?!\d)")
+
+
+_CORRECTION = re.compile(r"(?<!\w)(?:no wait|wait|actually|i mean|rather|make (?:it|that)|nahi+n? ruko|ruko|matlab|नहीं रुको|रुको|रुकिए|मतलब|இல்லை இல்லை)(?!\w)")
+
+
+def _corrected(text: str) -> str:
+    """"Tomorrow morning. No wait, evening": what follows the correction."""
+    return _CORRECTION.split(text)[-1]
 
 
 def _next_day_of_month(day: int, month: int | None, today: date) -> date | None:
@@ -370,6 +402,8 @@ def extract_dates(text: str, today: date) -> tuple[tuple[date, ...], bool]:
                     continue
                 found.append(today + timedelta(days=(index - today.weekday()) % 7))
     unique = tuple(dict.fromkeys(found))
+    if len(unique) > 1 and (latest := _corrected(fold(text))) != fold(text):
+        return extract_dates(latest, today)
     return unique, vague and not unique
 
 
@@ -401,6 +435,8 @@ def extract_slot(text: str) -> tuple[str | None, bool]:
             if not re.match(rf" ?(?:ko |mein |me |में |को )?{_NEG}", t[m.end():]) and not re.search(r"not (?:in the )?$", t[:m.start()]):
                 names.append(name)
     names = list(dict.fromkeys(names))
+    if len(names) > 1 and (latest := _corrected(t)) != t:
+        return extract_slot(latest)
     if len(names) == 1:
         return names[0], False
     if names:
@@ -452,7 +488,7 @@ _LEAD = re.compile(
     r"^(?:(?:yes|no|sorry|please|haan|ji|ok|okay|and|aur|और|मेरा|mera|my|the|new|naya|नया|correct|sahi|सही|full|poora|पूरा|பुதிய|சரியான|என்|என்னுடைய|என்)[\s,:]+)*"
     r"(?:it is|it's|its|it should be|(?:delivery )?address(?: is| hai| should be)?|pata(?: hai)?|पता(?: है)?|एड्रेस(?: है)?|முகவரி|விலாசம்|deliver (?:it )?to|send (?:it )?to|"
     r"shifted to|moved to|i (?:live|stay) (?:at|in))\s*[:\-]?\s+", re.I)
-_TAIL = re.compile(r"\s+(?:hai|hain|है|हैं|please|pls|par bhej\w*|pe bhej\w*|पर भेज\S*(?: \S+)?|க்கு அனுப்பு\S*)\s*$", re.I)
+_TAIL = re.compile(r"\s+(?:(?:me|mein|par|pe) reh\w+ (?:hu|hoon|hun|hain?)|में रह\S+ (?:हूँ|हूं|हैं)|hai|hain|है|हैं|please|pls|par bhej\w*|pe bhej\w*|पर भेज\S*(?: \S+)?|க்கு அனுப்பு\S*)\s*$", re.I)
 _NOISE = words("wrong", "missing", "galat", "incorrect", "incomplete", "गलत", "தவறு", "correct", "sahi")
 NO_LANDMARK = words("no landmark", "(?:koi )?landmark (?:nahi|nahin|nhi)", "(?:कोई )?लैंडमार्क नहीं", "none", "nothing nearby", "அடையாளம் இல்லை")
 
@@ -507,6 +543,10 @@ def extract_address(text: str, asked: str | None = None) -> AddressParts:
         started = False
         for segment in re.split(r"[,;]", sentence):
             segment = _strip(segment.replace("\u2024", "."))
+            intro, colon, after = segment.partition(":")  # "New place: 21/4 Palm Grove"
+            introduced = bool(colon and after.strip() and not re.search(r"\d", intro) and not re.search(_PRE, intro, re.I))
+            if introduced:
+                segment = _strip(after)
             if not segment:
                 continue
             if (mark := _landmark_in(segment)) and landmark is None:
@@ -524,18 +564,19 @@ def extract_address(text: str, asked: str | None = None) -> AddressParts:
             if named:
                 city = named
                 continue
+            segment = re.sub(r"^(?:ab|now|अब)\s+(?=\d)", "", segment, flags=re.I)
             stripped = _strip(_TAIL.sub("", _LEAD.sub("", segment + " ")))
-            announced = stripped != _strip(segment) and bool(_LEAD.match(segment + " "))
+            announced = introduced or stripped != _strip(segment) and bool(_LEAD.match(segment + " "))
             body = fold(stripped)
             place = bool(PLACE.search(body))
             timing = bool(extract_slot(body)[0] or extract_dates(body, date(2026, 1, 5))[0] or _TIME.search(body))
             numbered = bool(re.match(r"(?:no\.? ?|#)?[a-z]{0,2}[-/ ]?\d{1,5}[a-z]?(?:[-/]\w+)?\b", body))
-            if timing and not place:
+            if timing and not place and not introduced:
                 started = False
                 continue
             if PAST.search(body) and re.search(r"\b(?:i|main|we) |yesterday|था|थी", f"{body} "):
                 continue  # where the customer was, not where to deliver
-            if timing and (lead := re.match(r".*?\s(?:at|to|par|pe)\s+(?=\S)", stripped, re.I)):
+            if timing and not introduced and (lead := re.match(r".*?\s(?:at|to|par|pe)\s+(?=\S)", stripped, re.I)):
                 stripped = stripped[lead.end():]
                 body = fold(stripped)
             if _NOISE.search(body) and not re.search(r"\d", body):
@@ -581,6 +622,12 @@ def understand(text: str, today: date, *, asked: str | None = None, brand: str =
             (Intent.ABUSE, ABUSE, bare)):
         if pattern.search(value):
             intents.add(intent)
+    if Intent.UNSURE_ORDER in intents and ORDERED.search(t):
+        intents.add(Intent.WHO_ORDERED)
+    if BRAND_NAMED_INSULT.search(t):
+        intents.add(Intent.ABUSE)
+    if Intent.DISCOUNT in intents and CONDITION.search(t):
+        intents.discard(Intent.REFUSE)  # "a discount, or I will not take it" is bargaining
     parts = extract_address(text, asked)
     if SAME_ADDRESS.search(t) and not parts.line1:
         intents |= {Intent.SAME_ADDRESS, Intent.ADDRESS}
@@ -592,12 +639,18 @@ def understand(text: str, today: date, *, asked: str | None = None, brand: str =
     rest = clean(text)  # "12-3/4" in an address is not a date, and "H.No." is not a "no"
     for span in sorted(parts.spans, key=len, reverse=True):
         rest = rest.replace(span, " , ")
+    if parts.spans:  # a landmark called "Police Chowki" is not a fraud report
+        for intent, pattern in ((Intent.FRAUD, FRAUD), (Intent.HUMAN, HUMAN), (Intent.ABUSE, ABUSE), (Intent.OFF_TOPIC, OFF_TOPIC),
+                                (Intent.PREPAID, PREPAID), (Intent.DISCOUNT, DISCOUNT)):
+            if not pattern.search(fold(rest)):
+                intents.discard(intent)
     dates, vague = extract_dates(rest, today)
     slot, slot_unclear = extract_slot(rest)
     if parts.line1 or parts.landmark or parts.pincode or parts.bad_pincode or ADDRESS_CHANGE.search(t):
         intents.add(Intent.ADDRESS)
     if dates or slot or vague or slot_unclear:
         intents.add(Intent.RESCHEDULE)
+        intents.discard(Intent.WHO_ORDERED)  # "I ordered it, maybe come on Friday"
     # A refusal of a time ("kal nahi chahiye, parso bhejo") is not a refusal of the parcel.
     if Intent.REFUSE in intents and Intent.RESCHEDULE in intents and WANTS.search(REFUSE.sub(" ", t)):
         intents.discard(Intent.REFUSE)

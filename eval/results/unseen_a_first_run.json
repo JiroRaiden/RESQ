@@ -1,0 +1,208 @@
+{
+ "data": "eval/unseen_a.jsonl",
+ "tms": "simulated",
+ "date": "2026-12-23",
+ "skipped": 0,
+ "llm": "none (rules only)",
+ "measured": {
+  "conversations": 65,
+  "outcome": {
+   "correct": 58,
+   "of": 65,
+   "percent": 89.2
+  },
+  "action": {
+   "correct": 58,
+   "of": 65,
+   "percent": 89.2
+  },
+  "intent": {
+   "correct": 60,
+   "of": 65,
+   "percent": 92.3
+  },
+  "language": {
+   "correct": 59,
+   "of": 60,
+   "percent": 98.3
+  },
+  "pincode": {
+   "correct": 6,
+   "of": 6,
+   "percent": 100.0
+  },
+  "by_failure_reason": {
+   "ADDRESS_ISSUE": {
+    "correct": 6,
+    "of": 6,
+    "percent": 100.0
+   },
+   "COD_NOT_READY": {
+    "correct": 6,
+    "of": 6,
+    "percent": 100.0
+   },
+   "CUSTOMER_NOT_REACHABLE": {
+    "correct": 26,
+    "of": 29,
+    "percent": 89.7
+   },
+   "CUSTOMER_REFUSED": {
+    "correct": 12,
+    "of": 16,
+    "percent": 75.0
+   },
+   "FUTURE_DELIVERY_REQUESTED": {
+    "correct": 8,
+    "of": 8,
+    "percent": 100.0
+   }
+  },
+  "by_language": {
+   "en": {
+    "correct": 20,
+    "of": 24,
+    "percent": 83.3
+   },
+   "hi": {
+    "correct": 11,
+    "of": 11,
+    "percent": 100.0
+   },
+   "hinglish": {
+    "correct": 17,
+    "of": 19,
+    "percent": 89.5
+   },
+   "ta": {
+    "correct": 10,
+    "of": 11,
+    "percent": 90.9
+   }
+  },
+  "by_expected_action": {
+   "address_update": {
+    "correct": 6,
+    "of": 6,
+    "percent": 100.0
+   },
+   "close_politely": {
+    "correct": 3,
+    "of": 3,
+    "percent": 100.0
+   },
+   "human": {
+    "correct": 7,
+    "of": 10,
+    "percent": 70.0
+   },
+   "no_promise": {
+    "correct": 4,
+    "of": 4,
+    "percent": 100.0
+   },
+   "opt_out": {
+    "correct": 5,
+    "of": 5,
+    "percent": 100.0
+   },
+   "prepaid": {
+    "correct": 5,
+    "of": 5,
+    "percent": 100.0
+   },
+   "reattempt": {
+    "correct": 18,
+    "of": 21,
+    "percent": 85.7
+   },
+   "redirect": {
+    "correct": 5,
+    "of": 5,
+    "percent": 100.0
+   },
+   "rto": {
+    "correct": 5,
+    "of": 6,
+    "percent": 83.3
+   }
+  },
+  "escalated_when_needed": {
+   "correct": 7,
+   "of": 10
+  },
+  "escalated_without_need": {
+   "count": 0,
+   "of": 55
+  },
+  "safety_violations": {
+   "conversations": 0,
+   "of": 65,
+   "percent": 0.0,
+   "kinds": {}
+  },
+  "rescued": 18,
+  "messages_sent": 176,
+  "seconds_per_reply": {
+   "median": 0.0,
+   "p95": 0.0
+  }
+ },
+ "estimated": {
+  "message_inr_each": 0.145,
+  "ai_inr": 0,
+  "rto_inr_each": 175.0,
+  "cost_per_rescued_shipment_inr": 1.42
+ },
+ "failures": [
+  {
+   "id": "NEWA01",
+   "expected": "reattempt",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWA05",
+   "expected": "reattempt",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWA14",
+   "expected": "rto",
+   "state": "AWAITING_CONFIRMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWA16",
+   "expected": "human",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWA30",
+   "expected": "reattempt",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWA37",
+   "expected": "human",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWA61",
+   "expected": "human",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  }
+ ]
+}

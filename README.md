@@ -27,6 +27,7 @@ uvicorn app.main:app   # console at http://localhost:8000
 | `app/ingest.py` | Copies open NDRs into RESQ |
 | `app/db.py` | SQLite schema and append-only timeline |
 | `app/tenants.py`, `app/crypto.py`, `app/config.py` | Per-key clients, encryption, settings and brand rules |
+| `eval/` | Evaluation script, unseen conversations and results |
 | `docs/` | Discovery, architecture, testing, status |
 
 ![The operations console](docs/images/desk.png)

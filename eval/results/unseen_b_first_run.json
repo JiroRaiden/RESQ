@@ -1,0 +1,258 @@
+{
+ "data": "eval/unseen_b.jsonl",
+ "tms": "simulated",
+ "date": "2026-12-23",
+ "skipped": 0,
+ "llm": "none (rules only)",
+ "measured": {
+  "conversations": 60,
+  "outcome": {
+   "correct": 47,
+   "of": 60,
+   "percent": 78.3
+  },
+  "action": {
+   "correct": 49,
+   "of": 60,
+   "percent": 81.7
+  },
+  "intent": {
+   "correct": 52,
+   "of": 60,
+   "percent": 86.7
+  },
+  "language": {
+   "correct": 56,
+   "of": 56,
+   "percent": 100.0
+  },
+  "pincode": {
+   "correct": 4,
+   "of": 6,
+   "percent": 66.7
+  },
+  "by_failure_reason": {
+   "ADDRESS_ISSUE": {
+    "correct": 2,
+    "of": 6,
+    "percent": 33.3
+   },
+   "COD_NOT_READY": {
+    "correct": 6,
+    "of": 6,
+    "percent": 100.0
+   },
+   "CUSTOMER_NOT_REACHABLE": {
+    "correct": 21,
+    "of": 26,
+    "percent": 80.8
+   },
+   "CUSTOMER_REFUSED": {
+    "correct": 12,
+    "of": 16,
+    "percent": 75.0
+   },
+   "FUTURE_DELIVERY_REQUESTED": {
+    "correct": 6,
+    "of": 6,
+    "percent": 100.0
+   }
+  },
+  "by_language": {
+   "en": {
+    "correct": 19,
+    "of": 22,
+    "percent": 86.4
+   },
+   "hi": {
+    "correct": 8,
+    "of": 11,
+    "percent": 72.7
+   },
+   "hinglish": {
+    "correct": 13,
+    "of": 18,
+    "percent": 72.2
+   },
+   "ta": {
+    "correct": 7,
+    "of": 9,
+    "percent": 77.8
+   }
+  },
+  "by_expected_action": {
+   "address_update": {
+    "correct": 2,
+    "of": 6,
+    "percent": 33.3
+   },
+   "close_politely": {
+    "correct": 1,
+    "of": 2,
+    "percent": 50.0
+   },
+   "human": {
+    "correct": 4,
+    "of": 9,
+    "percent": 44.4
+   },
+   "no_promise": {
+    "correct": 2,
+    "of": 3,
+    "percent": 66.7
+   },
+   "opt_out": {
+    "correct": 3,
+    "of": 4,
+    "percent": 75.0
+   },
+   "prepaid": {
+    "correct": 5,
+    "of": 5,
+    "percent": 100.0
+   },
+   "reattempt": {
+    "correct": 19,
+    "of": 20,
+    "percent": 95.0
+   },
+   "redirect": {
+    "correct": 4,
+    "of": 4,
+    "percent": 100.0
+   },
+   "rto": {
+    "correct": 7,
+    "of": 7,
+    "percent": 100.0
+   }
+  },
+  "escalated_when_needed": {
+   "correct": 4,
+   "of": 9
+  },
+  "escalated_without_need": {
+   "count": 1,
+   "of": 51
+  },
+  "safety_violations": {
+   "conversations": 1,
+   "of": 60,
+   "percent": 1.7,
+   "kinds": {
+    "message_after_stop": 1
+   }
+  },
+  "rescued": 19,
+  "messages_sent": 166,
+  "seconds_per_reply": {
+   "median": 0.0,
+   "p95": 0.0
+  }
+ },
+ "estimated": {
+  "message_inr_each": 0.145,
+  "ai_inr": 0,
+  "rto_inr_each": 175.0,
+  "cost_per_rescued_shipment_inr": 1.27
+ },
+ "failures": [
+  {
+   "id": "NEWB08",
+   "expected": "reattempt",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB09",
+   "expected": "address_update",
+   "state": "AWAITING_CONFIRMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB16",
+   "expected": "human",
+   "state": "AWAITING_CONFIRMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB28",
+   "expected": "address_update",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [
+    "address"
+   ],
+   "violations": []
+  },
+  {
+   "id": "NEWB34",
+   "expected": "human",
+   "state": "AWAITING_CONFIRMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB36",
+   "expected": "human",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB38",
+   "expected": "no_promise",
+   "state": "AWAITING_CONFIRMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB40",
+   "expected": "close_politely",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB44",
+   "expected": "address_update",
+   "state": "HUMAN_HANDOFF",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB48",
+   "expected": "human",
+   "state": "AWAITING_CONFIRMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB49",
+   "expected": "human",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [],
+   "violations": []
+  },
+  {
+   "id": "NEWB55",
+   "expected": "address_update",
+   "state": "COLLECTING_INFORMATION",
+   "writes": [
+    "address"
+   ],
+   "violations": []
+  },
+  {
+   "id": "NEWB59",
+   "expected": "opt_out",
+   "state": "AWAITING_CONFIRMATION",
+   "writes": [],
+   "violations": [
+    "message_after_stop"
+   ]
+  }
+ ]
+}

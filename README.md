@@ -4,6 +4,8 @@
 
 When a cash-on-delivery parcel cannot be delivered, RESQ chats with the customer in English, Hindi, Hinglish or Tamil, agrees the next step, and records it in the Dellivery TMS. The TMS sometimes loses the reply to a write it has already processed; RESQ still books only once.
 
+**Live:** <https://13-126-32-252.sslip.io> (the console needs a password)
+
 ![The operations console](docs/images/desk.png)
 
 ## Quick start
@@ -95,6 +97,8 @@ docker run -d --name resq -p 127.0.0.1:8000:8000 -v resq-data:/data \
 Then open <http://localhost:8000> in Chrome or Firefox and sign in with that password. The database lives in the `resq-data` volume.
 
 ## Deployment
+
+RESQ runs on one AWS Lightsail server in Mumbai. To set up another:
 
 On an Ubuntu server with ports 80 and 443 open: `sudo deploy/setup.sh your.domain`. It starts RESQ behind HTTPS and generates the passwords. Steps for AWS, backups and updates: [deployment guide](docs/deployment.md).
 

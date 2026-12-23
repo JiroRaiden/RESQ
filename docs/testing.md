@@ -10,6 +10,10 @@ RESQ_LIVE_TMS=1 pytest -n 4 -m live  # real sandbox, about 90 seconds
 
 Live tests create their own free sandbox tenants. They need no key.
 
+## AWS deployment (23 Dec 2026)
+
+`deploy/check.py` passed 6 of 6 against <https://13-126-32-252.sslip.io> and the live TMS: health, two access checks, a Hinglish booking, a Tamil opt-out and an English return, each recorded once. It was run on the server itself. See [deployment.md](deployment.md).
+
 ## LLM provider work (23 Dec 2026)
 
 The offline suite now has **1,020 tests, all passing**. The new ones cover each provider's request and response format, one conversation held through all three providers with settings as the only change, and the comparison script. Providers were simulated from their documentation: **no real model has been called**. See [llm-comparison.md](llm-comparison.md).
@@ -25,7 +29,7 @@ The offline suite now has **1,020 tests, all passing**. The new ones cover each 
 
 One console test failed on the first run. It opened one database in several apps at once, which RESQ now refuses. The test was changed to use separate databases.
 
-The container was replaced between the customer's choice and the yes; the TMS then held one booking. AWS was not tested. See [deployment.md](deployment.md).
+The container was replaced between the customer's choice and the yes; the TMS then held one booking. AWS was not tested in this phase. See [deployment.md](deployment.md).
 
 ## Phase 6 results (23 Dec 2026)
 

@@ -1,6 +1,6 @@
 # Deployment
 
-**Status, 23 Dec 2026: RESQ has not been deployed to AWS.** No account was available. The same files were run on a development machine, with HTTPS on `localhost` and the live TMS sandbox. What that did and did not prove is at the end.
+**Status, 23 Dec 2026: RESQ is live at <https://13-126-32-252.sslip.io>**, on one AWS Lightsail server in Mumbai (Ubuntu, 1 GB). It was installed with the steps below. What was checked, and from where, is at the end.
 
 ## What you get
 
@@ -16,7 +16,7 @@ One server is a requirement, not a starting point. The TMS rate limiter and the 
 4. **Install and start:**
 
    ```bash
-   git clone <repository address> resq && cd resq
+   git clone https://github.com/JiroRaiden/RESQ resq && cd resq
    sudo deploy/setup.sh your.domain
    ```
 
@@ -46,6 +46,12 @@ Updating restarts RESQ for a few seconds. Conversations continue where they were
 
 ## What was checked, and what was not
 
+| Checked on 23 Dec 2026, on the AWS server | Result |
+|---|---|
+| Installation with `setup.sh` | RESQ running |
+| Console opened in a browser over HTTPS, and signed in | Worked |
+| `deploy/check.py` against the public address, live TMS | All 6 checks passed. **It was run on the server itself**, not from another machine |
+
 | Checked on 23 Dec 2026, on a development machine | Result |
 |---|---|
 | `setup.sh` with Docker already installed | Both containers healthy; a second run keeps the secrets |
@@ -54,4 +60,4 @@ Updating restarts RESQ for a few seconds. Conversations continue where they were
 | Second process inside the container | Refused |
 | Backup command | Copy opened and read |
 
-Not checked: AWS itself, the installation of Docker by the script on a new server, a public certificate, and behaviour over days.
+The replacement, second-process and backup checks have not been repeated on the AWS server. Behaviour over days and under load is unknown.

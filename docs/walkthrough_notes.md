@@ -4,7 +4,7 @@ For the three judge conversations. Every claim here points to something that can
 
 ## Before you start
 
-- Run `python3 deploy/check.py <address>` and sign in to the console.
+- Run `python3 deploy/check.py https://13-126-32-252.sslip.io` and sign in to the console.
 - Create one customer in the simulator and finish a booking, so there is a timeline to open.
 - Say early what is not connected: WhatsApp, a real LLM, a phone provider.
 

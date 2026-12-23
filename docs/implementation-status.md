@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passing tests.
+Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and covered by passing tests.
 
 ## Completed
 
@@ -28,7 +28,7 @@ Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passi
 | One reminder per conversation, then a person | Offline tests; live run in Chrome |
 | Customer simulator in four languages | Offline tests; live run in Chrome |
 | NDR polling on a schedule, when `RESQ_TMS_API_KEY` is set | Offline test of one run |
-| Docker image and HTTPS set-up for one server | Built and run on a development machine against the live TMS; see [deployment.md](deployment.md) |
+| Docker image and HTTPS set-up for one server | Live on AWS Lightsail at <https://13-126-32-252.sslip.io>; see [deployment.md](deployment.md) |
 | One process per database, enforced at startup | Offline test; tried inside the container |
 | Evaluation of 300 pilot and 181 unseen conversations | [evaluation.md](evaluation.md); 40 also run live |
 
@@ -53,7 +53,6 @@ Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passi
 
 | Item | Needed |
 |---|---|
-| AWS deployment | An AWS account. None has been attempted |
 | LLM comparison and choice | A Gemini key and a Claude key |
 | Real WhatsApp messages and phone calls | Business accounts with the providers |
 
@@ -74,5 +73,5 @@ Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passi
 | 11 Human takeover | Passed | Enforced in the backend; `test_takeover.py` and a run in Chrome |
 | 12 Timeline | Passed | Append-only in the database; all required event types |
 | 13 Evaluation contract | Passed | `test_eval_hooks.py`; over HTTPS with `deploy/check.py`. The judges' own evaluator has not been seen |
-| 14 Deploy and demonstrate | **Partly** | Runs in Docker behind HTTPS on a development machine. Not on AWS |
+| 14 Deploy and demonstrate | Passed | Live at <https://13-126-32-252.sslip.io>; console opened and signed in from a browser. `deploy/check.py` passed 6 of 6, run on the server itself |
 | 15 Documentation | Passed | README steps followed in a new clone; commands in the deployment guide run where possible |

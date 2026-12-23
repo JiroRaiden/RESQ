@@ -1,0 +1,316 @@
+# RESQ architecture
+
+Status: sections 5, 6 and the ingestion part of this design are built (Phase 3). The rest is design for Phases 4–7. See [implementation-status.md](implementation-status.md). Statements marked "verified" were tested against the live sandbox on 23 Dec 2026.
+
+## 1. System overview
+
+One FastAPI process, one SQLite file, one static web console. A single process keeps the rate limiter, conversation locks and background jobs correct without extra infrastructure.
+
+```mermaid
+flowchart TB
+  TMS[("Dellivery TMS")]
+  subgraph RESQ["RESQ process"]
+    ING["Ingestion poller"]
+    ORCH["Agent orchestrator<br/>state machine"]
+    SAFE["Safety<br/>STOP, abuse, masking, outbound check"]
+    NLU["Language understanding<br/>LLM with rule fallback"]
+    RULES["Business rules<br/>dates, brand, pincode"]
+    OPS["Operation service<br/>journal and reconciliation"]
+    CLIENT["TMS client<br/>limiter, retries, cache"]
+    JOBS["Jobs<br/>reminder, handoff"]
+    API["HTTP API<br/>evaluation and operations"]
+    DB[("SQLite WAL")]
+  end
+  LLM["LLM provider"]
+  CUST["Customer chat"]
+  DESK["Operations console"]
+  CUST --> API
+  DESK --> API
+  API --> ORCH
+  JOBS --> ORCH
+  ORCH --> SAFE
+  SAFE --> NLU
+  NLU -->|masked text only| LLM
+  NLU --> RULES
+  RULES --> OPS
+  OPS --> CLIENT
+  ING --> CLIENT
+  RULES -->|pincode lookup| CLIENT
+  CLIENT <--> TMS
+  ING --> DB
+  ORCH --> DB
+  OPS --> DB
+```
+
+## 2. Components
+
+| File | Responsibility | Must never |
+|---|---|---|
+| `app/main.py` | Routes, startup, background jobs | Hold business rules |
+| `app/tms_client.py` | All TMS traffic: limiter, timeouts, retries, pagination, cache | Decide whether a write is allowed |
+| `app/operations.py` | Write journal, reconciliation, escalation | Resend a write without reading first |
+| `app/agent.py` | Conversation stages and state machine | Call the TMS directly |
+| `app/safety.py` | STOP, abuse, masking, vault access, outbound checks | Send raw personal data to the LLM |
+| `app/config.py` | Settings and per-brand permissions | Accept overrides from the LLM |
+| `app/pincode.py` | Format, recognition, serviceability, COD eligibility | Guess a missing answer |
+| `app/db.py` | Schema, transactions, event log | Update or delete events |
+| `app/voice_fallback.py` | Provider adapter and simulator | Report a simulated call as real |
+
+## 3. Message data flow
+
+```mermaid
+flowchart LR
+  IN["Customer message"] --> LOCK["Lock conversation<br/>drop duplicates"]
+  LOCK --> HUM{"Human owns it?"}
+  HUM -->|yes| STORE["Store, no automated reply"]
+  HUM -->|no| STOP{"Opt-out?"}
+  STOP -->|yes| OPT["Opt out in TMS<br/>confirm once"]
+  STOP -->|no| MASK["Mask personal data"]
+  MASK --> UND["Language, intent, entities"]
+  UND --> VAL["Validate against rules"]
+  VAL -->|missing or invalid| ASK["Ask for that item only"]
+  VAL -->|complete| CONF["Summarise and ask for a yes"]
+  CONF -->|next message is yes| ACT["Journalled TMS write"]
+  ACT -->|verified| DONE["Confirm to customer"]
+  ACT -->|unclear| HAND["Human handoff"]
+```
+
+A STOP received while a human owns the conversation is still honoured. Addresses, landmarks and pincodes are extracted locally before masking. The LLM sees `[ADDRESS]`, returns intent and slot fields as strict JSON, and the application validates them. If the LLM is slow, unavailable or returns invalid JSON, the rule-based parser takes over.
+
+## 4. Conversation lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> INITIATED
+  INITIATED --> CONTACTED: opening message sent
+  CONTACTED --> AWAITING_RESPONSE
+  AWAITING_RESPONSE --> COLLECTING_INFORMATION: details missing
+  AWAITING_RESPONSE --> VALIDATING_INFORMATION: details present
+  COLLECTING_INFORMATION --> VALIDATING_INFORMATION
+  VALIDATING_INFORMATION --> COLLECTING_INFORMATION: invalid value
+  VALIDATING_INFORMATION --> AWAITING_CONFIRMATION
+  AWAITING_CONFIRMATION --> COLLECTING_INFORMATION: customer corrects it
+  AWAITING_CONFIRMATION --> ACTION_PENDING: customer says yes
+  ACTION_PENDING --> RESCHEDULED: re-attempt verified
+  ACTION_PENDING --> ADDRESS_UPDATED: address verified
+  ACTION_PENDING --> RESOLVED: prepaid verified
+  ACTION_PENDING --> RTO_CONFIRMED: return verified
+  ACTION_PENDING --> HUMAN_HANDOFF: result unclear
+  ADDRESS_UPDATED --> COLLECTING_INFORMATION: offer a slot
+  RESOLVED --> COLLECTING_INFORMATION: offer a slot
+  AWAITING_RESPONSE --> HUMAN_HANDOFF: no reply after one reminder
+  AWAITING_RESPONSE --> CLOSED: abuse, polite end
+  HUMAN_HANDOFF --> AWAITING_RESPONSE: operator resumes automation
+  RESCHEDULED --> CLOSED
+  RTO_CONFIRMED --> CLOSED
+  OPTED_OUT --> [*]
+  CLOSED --> [*]
+```
+
+`OPTED_OUT` and `HUMAN_HANDOFF` can be entered from any state before `CLOSED`; the diagram shows only the main routes. A transition table in code rejects anything else.
+
+Why a slot is offered after an address or payment change: the TMS leaves the NDR **open** and the shipment in `NDR` after both writes (verified). Without a re-attempt, the parcel is not going anywhere. The change itself is still written as soon as the customer confirms it.
+
+| Situation | Behaviour |
+|---|---|
+| "Never ordered" | Ask once whether someone at home ordered it. A confirmed "cancel" becomes RTO, as Ritu asked. Fraud claims or uncertainty go to a human |
+| Abuse | One calm message with the desk's contact, no TMS write, close |
+| Off-topic | Steer back to the delivery; hand off after repeated attempts |
+| Discount or refund request | No promise; offer a re-attempt or a return |
+| Sunday or out-of-window date | Say why and offer valid dates. Never move the date silently |
+| "5 baje" | Map to a TMS slot and read the slot back. Slot hours are not in the TMS docs, so the mapping is configurable |
+| No reply | One reminder, then a human. Voice fallback runs only if switched on |
+
+## 5. TMS transaction lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING: journal row committed
+  PENDING --> IN_PROGRESS: pre-write state read, request sent
+  IN_PROGRESS --> SUCCEEDED: 200 and response matches intent
+  IN_PROGRESS --> FAILED: 4xx rejection
+  IN_PROGRESS --> UNKNOWN: timeout, 5xx or mismatch
+  UNKNOWN --> RECONCILED: a read shows the operation
+  UNKNOWN --> IN_PROGRESS: reads clear, resend same key
+  UNKNOWN --> ESCALATED: still unclear after limit
+  SUCCEEDED --> [*]
+  RECONCILED --> [*]
+  FAILED --> [*]
+  ESCALATED --> RECONCILED: later read or operator
+  ESCALATED --> FAILED: operator, TMS agrees
+```
+
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant O as Operation service
+  participant T as TMS
+  A->>O: Book 24 Dec, evening
+  O->>T: GET shipment (pre-write state)
+  O->>O: Save operation as IN_PROGRESS
+  O->>T: POST reattempt with key and reference
+  T->>T: Booking saved
+  T--xO: Response lost
+  O->>O: Mark UNKNOWN, no resend
+  loop Bounded reads with growing delay
+    O->>T: GET shipment, bypass cache
+    T-->>O: Timeline
+  end
+  O->>O: Reference found, mark RECONCILED
+  O-->>A: Confirmed, tell the customer
+```
+
+Rules:
+
+1. **Key.** `SHA256(awb + action + canonical_payload)` as specified, with one addition: a tenant and a booking sequence number. The sandbox answers a repeated key with the *original* result and HTTP 200, even when the payload differs (verified). Without a sequence number, a customer who moves from evening to morning and back to evening would be told "done" while the TMS still held morning. A retry reuses the sequence number; only a new customer confirmation increases it. The TMS shares keys across shipments and actions (verified), so a 200 is also checked for the right AWB.
+2. **Fingerprint.** The TMS copies a re-attempt `note` and an RTO `reason` into the shipment timeline (verified). RESQ puts a short operation reference there, so a read can identify *this* write. Address and payment changes are matched on the resulting state and new timeline entries.
+3. **Stale reads.** One clean read is not proof of failure. RESQ makes several spaced reads before a resend, and the resend uses the same key.
+4. **Proof.** A 200 counts only if the returned date, slot, address or status matches the intent.
+5. **Pre-write checks.** Writes are refused if the shipment is opted out or returned. A repeat of the current booking sends nothing. The TMS does not do this: it accepted a duplicate booking under a new key and a re-attempt after an RTO (verified).
+6. **Changed dates.** The TMS has no cancel call, and a new date is recorded as a second booking (verified). While an earlier write is unresolved, a changed date is blocked. After a confirmed booking it goes to a person, unless `RESQ_ALLOW_REBOOKING=true`.
+7. **One unresolved write per shipment.** A unique database index enforces this across processes, and a time-limited lease decides who may act on it. Opt-out has its own lane, so an unclear booking never delays a STOP.
+8. **Restart.** `PENDING` rows are checked against the TMS again and then sent. `IN_PROGRESS` rows are treated as `UNKNOWN` and reconciled.
+
+`ESCALATED` is added to the suggested states so that an unclear write is never filed as a failure. It keeps blocking new writes until a read or an operator settles it, and an operator cannot settle it against what the TMS shows.
+
+### Limiter, retries and polling
+
+- The limiter is a sliding window of 25 requests per 60 seconds, **per API key and local to one process**. It does not protect several instances, so RESQ runs as one process. A shared store would be needed to scale out.
+- Priority is customer writes and their checks, then customer reads, then polling.
+- Reads retry on 429, 500, 502, 503, 504 and timeouts with exponential backoff, jitter and `Retry-After`. Writes retry directly only on 429, which is rejected before processing, or when no connection was made. Every other unclear write goes through reconciliation.
+- Pagination follows `next_page` until null. New NDRs are added on the **last** page, and closing one moves later rows forward (verified). The poller therefore reads backwards from the last page, so that moving rows cannot be skipped. A full scan of 2,000 events is 40 calls, so it takes over a minute at 25 a minute.
+- A resolved conversation needs about four or five calls, so one key supports roughly five resolutions a minute. This is the main capacity limit.
+
+## 6. Database schema
+
+```mermaid
+erDiagram
+  shipments ||--o{ conversations : has
+  conversations ||--o{ messages : contains
+  shipments ||--o{ pii_vault : protects
+  conversations ||--o{ tms_operations : triggers
+  shipments ||--o{ shipment_events : records
+  conversations ||--o{ llm_usage : costs
+  tms_tenants ||--o{ shipments : owns
+  shipments {
+    text tenant_id PK
+    text awb PK
+    text ndr_id
+    text brand
+    text reason_code
+    text attempted_at
+    text ingested_at
+  }
+  tms_tenants {
+    text id PK
+    blob api_key_encrypted
+    text last_full_scan_at
+  }
+  conversations {
+    text id PK
+    text awb FK
+    text state
+    text language
+    text owner
+    blob slots_encrypted
+    int reminder_sent
+    int version
+    text deadline_at
+  }
+  messages {
+    text id PK
+    text conversation_id FK
+    text sender
+    text masked_text
+    text dedupe_key UK
+  }
+  pii_vault {
+    text awb PK
+    text token PK
+    blob value_encrypted
+  }
+  tms_operations {
+    text id PK
+    text idempotency_key UK
+    text awb FK
+    text lane
+    text action
+    text fingerprint
+    int sequence
+    blob payload_encrypted
+    text state
+    int sends
+    real lease_until
+  }
+  shipment_events {
+    text event_id PK
+    text awb FK
+    text at
+    text actor
+    text event_type
+    text metadata_masked
+    text conversation_id
+    text operation_id
+  }
+  llm_usage {
+    text id PK
+    text conversation_id FK
+    int tokens_in
+    int tokens_out
+    real cost_inr
+  }
+```
+
+- `shipment_events` is append-only. Database triggers reject `UPDATE` and `DELETE`.
+- A partial unique index allows only one unresolved operation (`PENDING`, `IN_PROGRESS`, `UNKNOWN`, `ESCALATED`) per shipment and lane, so concurrent requests cannot both book.
+- State change, message and event are committed in one transaction. No transaction stays open during a network call.
+- `conversations.version` detects conflicting updates; an in-process lock per conversation keeps message order.
+
+## 7. Failure recovery
+
+| Failure | Response | Customer sees |
+|---|---|---|
+| Read returns 500 (5 of about 60 in our tests) | Retry with backoff | Nothing |
+| 429 | Wait for `Retry-After` | A slower reply |
+| Write response lost | Reconcile (section 5) | Confirmation only once verified |
+| Still unclear | `ESCALATED`, human handoff | "Our team will confirm this shortly" |
+| LLM failure or invalid output | Rule-based parser, else ask again | A normal question |
+| Pincode lookup unavailable | Result `UNKNOWN`, human review | "Our team will check this" |
+| Process crash | Resume from the journal and saved states | At most a delay |
+| Repeated message | Return the stored reply. The evaluation contract has no message id, so only identical text arriving within a few seconds counts as a repeat | Same reply |
+| Webhook dropped | Polling finds the NDR | Nothing |
+
+## 8. Security boundaries
+
+```mermaid
+flowchart LR
+  subgraph U["Untrusted"]
+    C["Customer text"]
+    L["LLM output"]
+  end
+  subgraph T["Trusted application"]
+    G["Mask and validate"]
+    R["Rules and brand permissions"]
+    V[("Encrypted vault")]
+  end
+  subgraph X["External"]
+    P["LLM provider"]
+    M["Dellivery TMS"]
+  end
+  C --> G
+  G -->|tokens only| P
+  P --> L
+  L -->|strict JSON| R
+  V -->|only for approved writes and final messages| R
+  R --> M
+```
+
+- Personal data is held only in `pii_vault`, encrypted with a key from the environment. Stored messages, events, logs and prompts use tokens such as `[PHONE]`.
+- The LLM has no tools and no TMS access. It can propose an intent, never an action outside the brand's permissions.
+- Every outgoing message is checked for refunds, discounts, coupons, compensation and guarantees. A failed check is replaced with approved wording.
+- API keys sent to the evaluation endpoint are encrypted at rest and never logged.
+- The operations console requires a login when deployed. Evaluation routes exist only when `ENABLE_EVAL_HOOKS=true`.
+
+## 9. Deployment
+
+One Docker container on one AWS instance (Lightsail or EC2) with a persistent volume for SQLite and HTTPS in front. Hosts with temporary disks are unsuitable, because losing the journal would remove the duplicate-booking protection.

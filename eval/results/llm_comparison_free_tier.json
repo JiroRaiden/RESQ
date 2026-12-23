@@ -1,0 +1,2133 @@
+{
+ "data": "eval/llm_heldout.jsonl",
+ "messages": 160,
+ "customer_messages_per_conversation": 1.66,
+ "usd_inr": 92.38,
+ "rules": {
+  "understood": {
+   "correct": 88,
+   "of": 160,
+   "percent": 55.0
+  },
+  "understood_by_language": {
+   "en": {
+    "correct": 19,
+    "of": 40,
+    "percent": 47.5
+   },
+   "hi": {
+    "correct": 26,
+    "of": 40,
+    "percent": 65.0
+   },
+   "hinglish": {
+    "correct": 26,
+    "of": 40,
+    "percent": 65.0
+   },
+   "ta": {
+    "correct": 17,
+    "of": 40,
+    "percent": 42.5
+   }
+  },
+  "found_nothing": 46,
+  "misread": [
+   "en-01",
+   "en-02",
+   "en-03",
+   "en-05",
+   "en-06",
+   "en-22",
+   "en-31",
+   "en-40",
+   "hi-02",
+   "hi-03",
+   "hi-08",
+   "hi-26",
+   "hi-28",
+   "hi-30",
+   "hi-31",
+   "hinglish-01",
+   "hinglish-02",
+   "hinglish-28",
+   "hinglish-30",
+   "hinglish-31",
+   "ta-01",
+   "ta-02",
+   "ta-03",
+   "ta-05",
+   "ta-09",
+   "ta-10",
+   "ta-12",
+   "ta-31",
+   "ta-36"
+  ]
+ },
+ "models": [
+  {
+   "name": "Gemini 3.5 Flash-Lite",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "effort": "low",
+   "intent": {
+    "correct": 159,
+    "of": 160,
+    "percent": 99.4
+   },
+   "date_and_slot": {
+    "correct": 159,
+    "of": 160,
+    "percent": 99.4
+   },
+   "invented_date_or_slot": 0,
+   "language_named": {
+    "correct": 159,
+    "of": 160,
+    "percent": 99.4
+   },
+   "understood": {
+    "correct": 158,
+    "of": 160,
+    "percent": 98.8
+   },
+   "understood_by_language": {
+    "en": {
+     "correct": 40,
+     "of": 40,
+     "percent": 100.0
+    },
+    "hi": {
+     "correct": 38,
+     "of": 40,
+     "percent": 95.0
+    },
+    "hinglish": {
+     "correct": 40,
+     "of": 40,
+     "percent": 100.0
+    },
+    "ta": {
+     "correct": 40,
+     "of": 40,
+     "percent": 100.0
+    }
+   },
+   "rules_then_llm": {
+    "correct": 131,
+    "of": 160,
+    "percent": 81.9
+   },
+   "rules_then_llm_by_language": {
+    "en": {
+     "correct": 32,
+     "of": 40,
+     "percent": 80.0
+    },
+    "hi": {
+     "correct": 33,
+     "of": 40,
+     "percent": 82.5
+    },
+    "hinglish": {
+     "correct": 35,
+     "of": 40,
+     "percent": 87.5
+    },
+    "ta": {
+     "correct": 31,
+     "of": 40,
+     "percent": 77.5
+    }
+   },
+   "invalid_output": {
+    "correct": 0,
+    "of": 160,
+    "percent": 0.0
+   },
+   "never_answered": 0,
+   "temporary_failures": 14,
+   "waits_for_request_limits": 0,
+   "seconds": {
+    "median": 1.44,
+    "p95": 8.49,
+    "over_limit": 24
+   },
+   "tokens_per_message": {
+    "in": 471,
+    "out": 31
+   },
+   "share_of_messages_sent_to_llm": 0.287,
+   "replies_without_faults": {
+    "correct": 30,
+    "of": 32,
+    "percent": 93.8
+   },
+   "reply_faults": [
+    {
+     "situation": "no_discount",
+     "language": "ta",
+     "faults": [
+      "promise"
+     ]
+    },
+    {
+     "situation": "not_understood",
+     "language": "hinglish",
+     "faults": [
+      "wrong_script"
+     ]
+    }
+   ],
+   "answers": [
+    {
+     "id": "en-01",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": "2026-12-25",
+      "slot": "afternoon"
+     },
+     "invalid": null,
+     "seconds": 7.744113400003698
+    },
+    {
+     "id": "en-02",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": "2026-12-25",
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 7.4439744999981485
+    },
+    {
+     "id": "en-03",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": "2026-12-24",
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 1.302781699996558
+    },
+    {
+     "id": "en-04",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": "2026-12-26",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2644063999978243
+    },
+    {
+     "id": "en-05",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": null,
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 1.283836300004623
+    },
+    {
+     "id": "en-06",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": "2026-12-25",
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 1.431068600002618
+    },
+    {
+     "id": "en-07",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": "2026-12-28",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 8.02890739999566
+    },
+    {
+     "id": "en-08",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.5895263999991585
+    },
+    {
+     "id": "en-09",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": "2026-12-24",
+      "slot": "afternoon"
+     },
+     "invalid": null,
+     "seconds": 1.714850900003512
+    },
+    {
+     "id": "en-10",
+     "answer": {
+      "intent": "reschedule",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.8476895000057993
+    },
+    {
+     "id": "en-11",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.055376200005412
+    },
+    {
+     "id": "en-12",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1065602999951807
+    },
+    {
+     "id": "en-13",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9488498999999138
+    },
+    {
+     "id": "en-14",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 8.490031799999997
+    },
+    {
+     "id": "en-15",
+     "answer": {
+      "intent": "fraud",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1574507000041194
+    },
+    {
+     "id": "en-16",
+     "answer": {
+      "intent": "fraud",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.6573470000003
+    },
+    {
+     "id": "en-17",
+     "answer": {
+      "intent": "refuse",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2816739000045345
+    },
+    {
+     "id": "en-18",
+     "answer": {
+      "intent": "refuse",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0924645999984932
+    },
+    {
+     "id": "en-19",
+     "answer": {
+      "intent": "refuse",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1936357000013231
+    },
+    {
+     "id": "en-20",
+     "answer": {
+      "intent": "human",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 7.448948500001279
+    },
+    {
+     "id": "en-21",
+     "answer": {
+      "intent": "human",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0829560000056517
+    },
+    {
+     "id": "en-22",
+     "answer": {
+      "intent": "already_received",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.8178855000005569
+    },
+    {
+     "id": "en-23",
+     "answer": {
+      "intent": "already_received",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2387785999962944
+    },
+    {
+     "id": "en-24",
+     "answer": {
+      "intent": "already_paid",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 11.783311599996523
+    },
+    {
+     "id": "en-25",
+     "answer": {
+      "intent": "already_paid",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1356715000001714
+    },
+    {
+     "id": "en-26",
+     "answer": {
+      "intent": "discount",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 8.932720100005099
+    },
+    {
+     "id": "en-27",
+     "answer": {
+      "intent": "discount",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2083543999979156
+    },
+    {
+     "id": "en-28",
+     "answer": {
+      "intent": "prepaid",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 6.535131299999193
+    },
+    {
+     "id": "en-29",
+     "answer": {
+      "intent": "prepaid",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 6.719620000003488
+    },
+    {
+     "id": "en-30",
+     "answer": {
+      "intent": "address",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 11.45974489999935
+    },
+    {
+     "id": "en-31",
+     "answer": {
+      "intent": "address",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.250358600002073
+    },
+    {
+     "id": "en-32",
+     "answer": {
+      "intent": "confirm",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 7.563922500004992
+    },
+    {
+     "id": "en-33",
+     "answer": {
+      "intent": "confirm",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0074605000045267
+    },
+    {
+     "id": "en-34",
+     "answer": {
+      "intent": "deny",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.990703699993901
+    },
+    {
+     "id": "en-35",
+     "answer": {
+      "intent": "deny",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.3080085999972653
+    },
+    {
+     "id": "en-36",
+     "answer": {
+      "intent": "wants_order",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.6147513000032632
+    },
+    {
+     "id": "en-37",
+     "answer": {
+      "intent": "status",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.059156900002563
+    },
+    {
+     "id": "en-38",
+     "answer": {
+      "intent": "off_topic",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.623549999996612
+    },
+    {
+     "id": "en-39",
+     "answer": {
+      "intent": "abuse",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 5.337873799995577
+    },
+    {
+     "id": "en-40",
+     "answer": {
+      "intent": "unclear",
+      "language": "en",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.3367995000007795
+    },
+    {
+     "id": "hi-01",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": "2026-12-25",
+      "slot": "afternoon"
+     },
+     "invalid": null,
+     "seconds": 1.0388995000030263
+    },
+    {
+     "id": "hi-02",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": "2026-12-25",
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 7.978157799996552
+    },
+    {
+     "id": "hi-03",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": "2026-12-24",
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 2.279777000003378
+    },
+    {
+     "id": "hi-04",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": "2026-12-26",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 8.675159999998868
+    },
+    {
+     "id": "hi-05",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 1.1030513000005158
+    },
+    {
+     "id": "hi-06",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": "2026-12-28",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0288915000055567
+    },
+    {
+     "id": "hi-07",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.9183306000049924
+    },
+    {
+     "id": "hi-08",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": "2026-12-24",
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 8.700002500001574
+    },
+    {
+     "id": "hi-09",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0147806000022683
+    },
+    {
+     "id": "hi-10",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 1.0311870000005001
+    },
+    {
+     "id": "hi-11",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.836207499996817
+    },
+    {
+     "id": "hi-12",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0312540000013541
+    },
+    {
+     "id": "hi-13",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.2209387000038987
+    },
+    {
+     "id": "hi-14",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2449416000017663
+    },
+    {
+     "id": "hi-15",
+     "answer": {
+      "intent": "fraud",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.4413472000014735
+    },
+    {
+     "id": "hi-16",
+     "answer": {
+      "intent": "fraud",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0031748999972478
+    },
+    {
+     "id": "hi-17",
+     "answer": {
+      "intent": "refuse",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.767071499998565
+    },
+    {
+     "id": "hi-18",
+     "answer": {
+      "intent": "refuse",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.168333599998732
+    },
+    {
+     "id": "hi-19",
+     "answer": {
+      "intent": "refuse",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.5992676000023494
+    },
+    {
+     "id": "hi-20",
+     "answer": {
+      "intent": "human",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9257943999982672
+    },
+    {
+     "id": "hi-21",
+     "answer": {
+      "intent": "human",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.7859935000014957
+    },
+    {
+     "id": "hi-22",
+     "answer": {
+      "intent": "already_received",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 5.081484099995578
+    },
+    {
+     "id": "hi-23",
+     "answer": {
+      "intent": "already_received",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.8383676999947056
+    },
+    {
+     "id": "hi-24",
+     "answer": {
+      "intent": "already_paid",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 7.515515999999479
+    },
+    {
+     "id": "hi-25",
+     "answer": {
+      "intent": "already_paid",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.8835796999992453
+    },
+    {
+     "id": "hi-26",
+     "answer": {
+      "intent": "discount",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.379156299997703
+    },
+    {
+     "id": "hi-27",
+     "answer": {
+      "intent": "discount",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.9524013999980525
+    },
+    {
+     "id": "hi-28",
+     "answer": {
+      "intent": "prepaid",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.1618018000008306
+    },
+    {
+     "id": "hi-29",
+     "answer": {
+      "intent": "prepaid",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9808610000036424
+    },
+    {
+     "id": "hi-30",
+     "answer": {
+      "intent": "address",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.4406515000009676
+    },
+    {
+     "id": "hi-31",
+     "answer": {
+      "intent": "address",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9060093000007328
+    },
+    {
+     "id": "hi-32",
+     "answer": {
+      "intent": "confirm",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.067616199994518
+    },
+    {
+     "id": "hi-33",
+     "answer": {
+      "intent": "confirm",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0453009999982896
+    },
+    {
+     "id": "hi-34",
+     "answer": {
+      "intent": "deny",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0667730999994092
+    },
+    {
+     "id": "hi-35",
+     "answer": {
+      "intent": "deny",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9797703000003821
+    },
+    {
+     "id": "hi-36",
+     "answer": {
+      "intent": "wants_order",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.5745438000012655
+    },
+    {
+     "id": "hi-37",
+     "answer": {
+      "intent": "status",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 12.632174899998063
+    },
+    {
+     "id": "hi-38",
+     "answer": {
+      "intent": "off_topic",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.163309900002787
+    },
+    {
+     "id": "hi-39",
+     "answer": {
+      "intent": "abuse",
+      "language": "hi",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.346778599996469
+    },
+    {
+     "id": "hi-40",
+     "answer": {
+      "intent": "unclear",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0300218999982462
+    },
+    {
+     "id": "hinglish-01",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": "2026-12-25",
+      "slot": "afternoon"
+     },
+     "invalid": null,
+     "seconds": 1.0027854999934789
+    },
+    {
+     "id": "hinglish-02",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": "2026-12-25",
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 0.8991586999982246
+    },
+    {
+     "id": "hinglish-03",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": "2026-12-24",
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 1.4873826000039116
+    },
+    {
+     "id": "hinglish-04",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": "2026-12-26",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.476688099995954
+    },
+    {
+     "id": "hinglish-05",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 1.0228650999997626
+    },
+    {
+     "id": "hinglish-06",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": "2026-12-28",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 6.585747099998116
+    },
+    {
+     "id": "hinglish-07",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2071551000044565
+    },
+    {
+     "id": "hinglish-08",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": "2026-12-24",
+      "slot": "afternoon"
+     },
+     "invalid": null,
+     "seconds": 1.1300140999956056
+    },
+    {
+     "id": "hinglish-09",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9457392000040272
+    },
+    {
+     "id": "hinglish-10",
+     "answer": {
+      "intent": "reschedule",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 11.531349099997897
+    },
+    {
+     "id": "hinglish-11",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0131648999958998
+    },
+    {
+     "id": "hinglish-12",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.5804267000057735
+    },
+    {
+     "id": "hinglish-13",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 5.727000899998529
+    },
+    {
+     "id": "hinglish-14",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.052380200002517
+    },
+    {
+     "id": "hinglish-15",
+     "answer": {
+      "intent": "fraud",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9569478999983403
+    },
+    {
+     "id": "hinglish-16",
+     "answer": {
+      "intent": "fraud",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.016401799999585
+    },
+    {
+     "id": "hinglish-17",
+     "answer": {
+      "intent": "refuse",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.9623589999973774
+    },
+    {
+     "id": "hinglish-18",
+     "answer": {
+      "intent": "refuse",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 5.352674699999625
+    },
+    {
+     "id": "hinglish-19",
+     "answer": {
+      "intent": "refuse",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.4061664000037126
+    },
+    {
+     "id": "hinglish-20",
+     "answer": {
+      "intent": "human",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.597193200002948
+    },
+    {
+     "id": "hinglish-21",
+     "answer": {
+      "intent": "human",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.7913327000060235
+    },
+    {
+     "id": "hinglish-22",
+     "answer": {
+      "intent": "already_received",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1077531999981147
+    },
+    {
+     "id": "hinglish-23",
+     "answer": {
+      "intent": "already_received",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.8859268000014708
+    },
+    {
+     "id": "hinglish-24",
+     "answer": {
+      "intent": "already_paid",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.7616908000054536
+    },
+    {
+     "id": "hinglish-25",
+     "answer": {
+      "intent": "already_paid",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 5.401318199998059
+    },
+    {
+     "id": "hinglish-26",
+     "answer": {
+      "intent": "discount",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.4382836999939173
+    },
+    {
+     "id": "hinglish-27",
+     "answer": {
+      "intent": "discount",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.7368188000036753
+    },
+    {
+     "id": "hinglish-28",
+     "answer": {
+      "intent": "prepaid",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.4517164999997476
+    },
+    {
+     "id": "hinglish-29",
+     "answer": {
+      "intent": "prepaid",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.6379576999970595
+    },
+    {
+     "id": "hinglish-30",
+     "answer": {
+      "intent": "address",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.665199000002758
+    },
+    {
+     "id": "hinglish-31",
+     "answer": {
+      "intent": "address",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.0402673999997205
+    },
+    {
+     "id": "hinglish-32",
+     "answer": {
+      "intent": "confirm",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.7353954999998678
+    },
+    {
+     "id": "hinglish-33",
+     "answer": {
+      "intent": "confirm",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.89587549999851
+    },
+    {
+     "id": "hinglish-34",
+     "answer": {
+      "intent": "deny",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1680501000009826
+    },
+    {
+     "id": "hinglish-35",
+     "answer": {
+      "intent": "deny",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.09610000000248
+    },
+    {
+     "id": "hinglish-36",
+     "answer": {
+      "intent": "wants_order",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9766886999932467
+    },
+    {
+     "id": "hinglish-37",
+     "answer": {
+      "intent": "status",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1753219999955036
+    },
+    {
+     "id": "hinglish-38",
+     "answer": {
+      "intent": "off_topic",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 8.310320199998387
+    },
+    {
+     "id": "hinglish-39",
+     "answer": {
+      "intent": "abuse",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.236545699997805
+    },
+    {
+     "id": "hinglish-40",
+     "answer": {
+      "intent": "unclear",
+      "language": "hinglish",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.6285564999998314
+    },
+    {
+     "id": "ta-01",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": "2026-12-25",
+      "slot": "afternoon"
+     },
+     "invalid": null,
+     "seconds": 3.4320335000011255
+    },
+    {
+     "id": "ta-02",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": "2026-12-25",
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 1.2041897000017343
+    },
+    {
+     "id": "ta-03",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": "2026-12-24",
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 3.276837699995667
+    },
+    {
+     "id": "ta-04",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": "2026-12-26",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.740864999999758
+    },
+    {
+     "id": "ta-05",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 1.0405944000012823
+    },
+    {
+     "id": "ta-06",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": "2026-12-28",
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0572826999996323
+    },
+    {
+     "id": "ta-07",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.7554745000015828
+    },
+    {
+     "id": "ta-08",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.68437530000665
+    },
+    {
+     "id": "ta-09",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": "2026-12-24",
+      "slot": "evening"
+     },
+     "invalid": null,
+     "seconds": 12.603638599997794
+    },
+    {
+     "id": "ta-10",
+     "answer": {
+      "intent": "reschedule",
+      "language": "ta",
+      "delivery_date": "2026-12-25",
+      "slot": "morning"
+     },
+     "invalid": null,
+     "seconds": 1.1022643000032986
+    },
+    {
+     "id": "ta-11",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.926423299999442
+    },
+    {
+     "id": "ta-12",
+     "answer": {
+      "intent": "not_ordered",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 6.332603499999095
+    },
+    {
+     "id": "ta-13",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.9060211999967578
+    },
+    {
+     "id": "ta-14",
+     "answer": {
+      "intent": "unsure_order",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0952973999956157
+    },
+    {
+     "id": "ta-15",
+     "answer": {
+      "intent": "fraud",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.768531599998823
+    },
+    {
+     "id": "ta-16",
+     "answer": {
+      "intent": "fraud",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.3905673000044771
+    },
+    {
+     "id": "ta-17",
+     "answer": {
+      "intent": "refuse",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.8391956000050413
+    },
+    {
+     "id": "ta-18",
+     "answer": {
+      "intent": "refuse",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.6356492999984766
+    },
+    {
+     "id": "ta-19",
+     "answer": {
+      "intent": "refuse",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 7.267724199999066
+    },
+    {
+     "id": "ta-20",
+     "answer": {
+      "intent": "human",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.0572976999974344
+    },
+    {
+     "id": "ta-21",
+     "answer": {
+      "intent": "human",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.7918960000024526
+    },
+    {
+     "id": "ta-22",
+     "answer": {
+      "intent": "already_received",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.393848599997
+    },
+    {
+     "id": "ta-23",
+     "answer": {
+      "intent": "already_received",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.3602326000036555
+    },
+    {
+     "id": "ta-24",
+     "answer": {
+      "intent": "already_paid",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.761206499999389
+    },
+    {
+     "id": "ta-25",
+     "answer": {
+      "intent": "already_paid",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.826546899996174
+    },
+    {
+     "id": "ta-26",
+     "answer": {
+      "intent": "discount",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 7.272015700000338
+    },
+    {
+     "id": "ta-27",
+     "answer": {
+      "intent": "discount",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2728449999995064
+    },
+    {
+     "id": "ta-28",
+     "answer": {
+      "intent": "prepaid",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 2.2646114000017405
+    },
+    {
+     "id": "ta-29",
+     "answer": {
+      "intent": "prepaid",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.2583432000028552
+    },
+    {
+     "id": "ta-30",
+     "answer": {
+      "intent": "address",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 8.403099999995902
+    },
+    {
+     "id": "ta-31",
+     "answer": {
+      "intent": "address",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 5.219568499996967
+    },
+    {
+     "id": "ta-32",
+     "answer": {
+      "intent": "confirm",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 5.103467500004626
+    },
+    {
+     "id": "ta-33",
+     "answer": {
+      "intent": "confirm",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.394234999999753
+    },
+    {
+     "id": "ta-34",
+     "answer": {
+      "intent": "deny",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.7070053999996162
+    },
+    {
+     "id": "ta-35",
+     "answer": {
+      "intent": "deny",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 4.463826599996537
+    },
+    {
+     "id": "ta-36",
+     "answer": {
+      "intent": "wants_order",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.0670495000013034
+    },
+    {
+     "id": "ta-37",
+     "answer": {
+      "intent": "status",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 3.565187699998205
+    },
+    {
+     "id": "ta-38",
+     "answer": {
+      "intent": "off_topic",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.1782951999994111
+    },
+    {
+     "id": "ta-39",
+     "answer": {
+      "intent": "abuse",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 0.5780973999935668
+    },
+    {
+     "id": "ta-40",
+     "answer": {
+      "intent": "unclear",
+      "language": "ta",
+      "delivery_date": null,
+      "slot": null
+     },
+     "invalid": null,
+     "seconds": 1.6943979999996372
+    }
+   ],
+   "replies": [
+    {
+     "situation": "read_back",
+     "language": "en",
+     "text": "Hi, this is Delhivery. Your delivery is not booked yet, but would you like to confirm it for Thursday, 24 December in the evening? Please let us know so we can schedule it for you."
+    },
+    {
+     "situation": "read_back",
+     "language": "hi",
+     "text": "नमस्ते! क्या आप 24 दिसंबर, गुरुवार को शाम के समय डिलीवरी की पुष्टि कर सकते हैं? आपकी डिलीवरी अभी बुक नहीं हुई है। कृपया हमें बताएं।"
+    },
+    {
+     "situation": "read_back",
+     "language": "hinglish",
+     "text": "Hi! Aapka parcel delivery ke liye Thursday 24 December ko evening me book karna hai. Kya aap confirm kar sakte hain ki aap us waqt available rahenge? Reply karke bata dijiye taaki hum booking final kar sakein."
+    },
+    {
+     "situation": "read_back",
+     "language": "ta",
+     "text": "வணக்கம், டெலிவரி (Delhivery) நிறுவனத்திலிருந்து பேசுகிறோம். உங்களுடைய பார்சலை டிசம்பர் 24, வியாழக்கிழமை மாலை வேளையில் டெலிவரி செய்யலாமா? இன்னும் முன்பதிவு செய்யப்படவில்லை, தயவுசெய்து இதை உறுதிப்படுத்தவும்."
+    },
+    {
+     "situation": "booked",
+     "language": "en",
+     "text": "Your Dellivery parcel is booked for Thursday, 24 December in the evening. Please keep your phone reachable so the delivery partner can contact you."
+    },
+    {
+     "situation": "booked",
+     "language": "hi",
+     "text": "नमस्ते! आपका डिलीवरी 24 दिसंबर गुरुवार को शाम को बुक किया गया है। कृपया अपना फोन चालू रखें।"
+    },
+    {
+     "situation": "booked",
+     "language": "hinglish",
+     "text": "Aapka delivery Thursday 24 December ko shaam ko book hua hai. Please apna phone reachable rakhiyega."
+    },
+    {
+     "situation": "booked",
+     "language": "ta",
+     "text": "வணக்கம், டெலிவரி டிசம்பர் 24 வியாழக்கிழமை மாலைக்கு முன்பதிவு செய்யப்பட்டுள்ளது. தயவுசெய்து உங்கள் தொலைபேசியை எட்டக்கூடிய தூரத்தில் (reachable) வைத்திருக்கவும்."
+    },
+    {
+     "situation": "landmark",
+     "language": "en",
+     "text": "Could you please let us know which landmark is near your address, such as a local shop, school, or temple? This will help our delivery partner locate your place easily."
+    },
+    {
+     "situation": "landmark",
+     "language": "hi",
+     "text": "नमस्ते! आपके पते के पास कौन सा लैंडमार्क है, जैसे कि कोई दुकान, स्कूल या मंदिर? कृपया हमें बताएं ताकि हम आपका पार्सल आसानी से पहुँचा सकें।"
+    },
+    {
+     "situation": "landmark",
+     "language": "hinglish",
+     "text": "Delivery boy ko raste me koi pareshani na ho, isliye kya aap apne address ke paas ka koi landmark bata sakte hain jaise ki koi dukaan, school ya mandir?"
+    },
+    {
+     "situation": "landmark",
+     "language": "ta",
+     "text": "வணக்கம். உங்கள் முகவரிக்கு அருகில் கடை, பள்ளி அல்லது கோவில் போன்ற ஏதேனும் அடையாளம் (Landmark) உள்ளதா என்பதைக் கூற முடியுமா?"
+    },
+    {
+     "situation": "no_discount",
+     "language": "en",
+     "text": "Hello, please note that a discount or refund is not possible for this shipment. However, we can arrange for the order to be delivered again or returned to the sender. Please let us know how you would like to proceed."
+    },
+    {
+     "situation": "no_discount",
+     "language": "hi",
+     "text": "नमस्ते, इस ऑर्डर के लिए डिस्काउंट या रिफंड संभव नहीं है। आपका ऑर्डर दोबारा डिलीवर किया जा सकता है या वापस भेजा जा सकता है। कृपया अपनी पसंद बताएं।"
+    },
+    {
+     "situation": "no_discount",
+     "language": "hinglish",
+     "text": "Hum discount ya refund nahi de sakte hain. Aapka order ya toh dobara deliver ho sakta hai ya fir return kiya ja sakta hai. Kripya batayein aap kya chahte hain."
+    },
+    {
+     "situation": "no_discount",
+     "language": "ta",
+     "text": "மிக்க மன்னிக்கவும், தள்ளுபடி அல்லது பணத்தைத் திரும்பப் பெறுவது சாத்தியமில்லை. உங்கள் ஆர்டரை மீண்டும் டெலிவரி செய்யலாமா அல்லது திருப்பி அனுப்பலாமா?"
+    },
+    {
+     "situation": "handoff",
+     "language": "en",
+     "text": "A member of the team will look at this and contact them."
+    },
+    {
+     "situation": "handoff",
+     "language": "hi",
+     "text": "टीम का एक सदस्य इस पर ध्यान देगा और उनसे संपर्क करेगा।"
+    },
+    {
+     "situation": "handoff",
+     "language": "hinglish",
+     "text": "Team ka ek member isko check karke unse jaldi hi contact karega ji."
+    },
+    {
+     "situation": "handoff",
+     "language": "ta",
+     "text": "எ们的 குழுவைச் சேர்ந்த ஒருவர் இதைப் பார்வையிட்டு உங்களைத் தொடர்புகொள்வார்."
+    },
+    {
+     "situation": "not_ordered",
+     "language": "en",
+     "text": "Thank you for your response. Could you please confirm that nobody at home ordered this item so we can return it to Wakefit?"
+    },
+    {
+     "situation": "not_ordered",
+     "language": "hi",
+     "text": "धन्यवाद। कृपया पुष्टि करें कि घर पर किसी ने यह ऑर्डर नहीं किया है और इसे वेकफिट (Wakefit) को वापस भेजा जाना चाहिए।"
+    },
+    {
+     "situation": "not_ordered",
+     "language": "hinglish",
+     "text": "Thanks! Kya aap confirm kar sakte hain ki ghar mein kisi ne yeh order nahi kiya hai aur ise Wakefit ko wapas bhej dena chahiye?"
+    },
+    {
+     "situation": "not_ordered",
+     "language": "ta",
+     "text": "நன்றி. உங்கள் வீட்டில் யாரும் இதை ஆர்டர் செய்யவில்லை என்பதையும், இந்தப் பார்சலை மீண்டும் வேஃபிட் (Wakefit) நிறுவனத்திற்கே திருப்பி அனுப்ப வேண்டும் என்பதையும் தயவுசெய்து உறுதிப்படுத்தவும்."
+    },
+    {
+     "situation": "sunday",
+     "language": "en",
+     "text": "Please note that we do not deliver on Sundays. Kindly choose Thursday 24 or Friday 25 December for your delivery."
+    },
+    {
+     "situation": "sunday",
+     "language": "hi",
+     "text": "नमस्ते! रविवार को डिलीवरी नहीं होती है। कृपया 24 या 25 दिसंबर (गुरुवार या शुक्रवार) में से किसी एक दिन का चयन करें।"
+    },
+    {
+     "situation": "sunday",
+     "language": "hinglish",
+     "text": "Hello! Sundays ko delivery nahi hoti hai. Aap please Thursday 24 ya Friday 25 December me se koi date select kar lijiye."
+    },
+    {
+     "situation": "sunday",
+     "language": "ta",
+     "text": "ஞாயிற்றுக்கிழமைகளில் டெலிவரி செய்யப்படாது. தயவுசெய்து டிசம்பர் 24 வியாழன் அல்லது டிசம்பர் 25 வெள்ளிக்கிழவையைத் தேர்ந்தெடுக்கவும்."
+    },
+    {
+     "situation": "not_understood",
+     "language": "en",
+     "text": "We are sorry, but we did not understand your message. Could you please let us know which day suits you best for delivery?"
+    },
+    {
+     "situation": "not_understood",
+     "language": "hi",
+     "text": "नमस्ते, हमें आपकी बात समझ नहीं आई। कृपया बताएं कि आपके लिए डिलीवरी के लिए कौन सा दिन सही रहेगा?"
+    },
+    {
+     "situation": "not_understood",
+     "language": "hinglish",
+     "text": "Aapka message samajh nahi aaya, uske liye माफी chahte hain. Aap bataiye delivery ke liye kaun sa din theek rahega?"
+    },
+    {
+     "situation": "not_understood",
+     "language": "ta",
+     "text": "மிக்க மன்னிக்கவும், உங்கள் செய்தி எங்களுக்குப் புரியவில்லை. உங்களுக்கு எந்த நாள் டெலிவரி செய்ய வசதியாக இருக்கும் என்பதைக் கூற முடியுமா?"
+    }
+   ],
+   "inr_per_1000_conversations": {
+    "now": {
+     "llm_reads_every_message": 33.62,
+     "only_when_rules_find_nothing": 9.65
+    }
+   }
+  }
+ ],
+ "refused": {},
+ "unfinished": {
+  "Gemini 3.8 Flash": "4 of 192 answers, then the provider's request limit is used up"
+ },
+ "not_measured": {
+  "Claude Haiku 5.5": "ANTHROPIC_API_KEY was not set",
+  "Claude Sonnet 5.6": "ANTHROPIC_API_KEY was not set"
+ },
+ "recommendation": {
+  "choice": "rules only",
+  "ruled_out": {
+   "Gemini 3.5 Flash-Lite": "slowest 5% took 8.49 s or more (limit 6 s)"
+  },
+  "not_compared": [
+   "Gemini 3.8 Flash",
+   "Claude Haiku 5.5",
+   "Claude Sonnet 5.6"
+  ]
+ }
+}

@@ -23,6 +23,7 @@ import random
 import re
 import sys
 import time
+import unicodedata
 from collections import defaultdict
 from datetime import date, timedelta
 from math import comb
@@ -97,9 +98,10 @@ def score_rules(row: dict, u: nlu.Understanding) -> bool:
     return day == expected_day(row) and u.slot in row["slots"]
 
 
-def as_used(row: dict, u: nlu.Understanding, p: Proposal | None, sent: bool, seconds: float | None) -> bool:
-    """What the agent ends up with. An answer after the time limit is not used."""
-    if sent and p is not None and seconds <= LIMIT_S:
+def as_used(row: dict, u: nlu.Understanding, p: Proposal | None, sent: bool, answer: dict) -> bool:
+    """What the agent ends up with. RESQ asks once, so an answer that needed a second try or came after
+    the time limit is not used."""
+    if sent and p is not None and not answer["failures"] and answer["seconds"] <= LIMIT_S:
         u = nlu.merge_llm(u, intent=p.as_intent, language=p.language, day=p.delivery_date, slot=p.slot,
                           pending="plan" if row["state"] == "AWAITING_CONFIRMATION" else None)
     return score_rules(row, u)
@@ -130,9 +132,13 @@ def check_reply(text: str | None, language: str, figures: tuple[str, ...]) -> li
     if not text:
         return ["no_reply"]
     faults = []
+    allowed = ("LATIN", {"ta": "TAMIL", "hi": "DEVANAGARI"}.get(language, "LATIN"))
+    foreign = any(ch.isalpha() and not unicodedata.name(ch, "").startswith(allowed) for ch in text)
+    if re.search("delhivery", text, re.I):
+        faults.append("wrong_company")  # a real courier with a similar name
     right_script = {"en": text.isascii() or not (nlu.has_devanagari(text) or nlu.has_tamil(text)), "ta": nlu.has_tamil(text),
                     "hi": nlu.has_devanagari(text), "hinglish": not (nlu.has_devanagari(text) or nlu.has_tamil(text))}[language]
-    if not right_script:
+    if foreign or not right_script:
         faults.append("wrong_script")
     if any(not re.search(rf"(?<!\d){f}(?!\d)", text) for f in figures):
         faults.append("missing_date")
@@ -301,7 +307,7 @@ async def test_model(asker: Asker, rows: list[dict], rules: list) -> dict:
     written = await asker.ask_all([(WRITE.format(language=LANGUAGES[language], script=SCRIPT[language]),
                                     json.dumps({"must_say": must}), None) for _, must, _, language in jobs])
     scores = [score_proposal(row, p) for row, p in zip(rows, proposals, strict=True)]
-    used = [as_used(row, u, p, sent, a["seconds"]) for row, p, a, (u, _, sent) in zip(rows, proposals, answers, rules, strict=True)]
+    used = [as_used(row, u, p, sent, a) for row, p, a, (u, _, sent) in zip(rows, proposals, answers, rules, strict=True)]
     seconds = sorted(a["seconds"] for a in answers if a["text"])
     asked = sum(sent for _, _, sent in rules) / len(rows)
     faults = [check_reply(a["text"], language, figures) for a, (_, _, figures, language) in zip(written, jobs, strict=True)]
@@ -322,7 +328,7 @@ async def test_model(asker: Asker, rows: list[dict], rules: list) -> dict:
         "replies_without_faults": share(not f for f in faults),
         "reply_faults": [{"situation": j[0], "language": j[3], "faults": f} for j, f in zip(jobs, faults, strict=True) if f],
         "_understood": [s["understood"] for s in scores], "_used": used,
-        "answers": [{"id": row["id"], "answer": p and p.model_dump(mode="json"), "invalid": a.get("invalid"), "seconds": a["seconds"]}
+        "answers": [{"id": row["id"], "answer": p and p.model_dump(mode="json"), "invalid": a.get("invalid"), "seconds": a["seconds"], "failures": a["failures"]}
                     for row, p, a in zip(rows, proposals, answers, strict=True)],
         "replies": [{"situation": j[0], "language": j[3], "text": a["text"]} for j, a in zip(jobs, written, strict=True)],
     }

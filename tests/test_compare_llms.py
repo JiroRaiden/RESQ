@@ -43,14 +43,17 @@ def test_scoring_as_resq_uses_the_llm():
     (nothing, _, sent), (other, _, _), (_, _, bare_yes) = c.read_rules([row, ROW | {"text": "tomorrow evening"}, ROW | {"text": "Yes!"}])
     right = Proposal(**RIGHT)
     assert sent and not bare_yes
-    assert c.as_used(row, nothing, right, True, 1.0) and c.as_used(row, other, right, True, 1.0)  # the LLM corrects the rules
-    assert not c.as_used(row, nothing, None, True, None) and not c.as_used(row, nothing, right, False, 1.0)
-    assert not c.as_used(row, nothing, right, True, c.LIMIT_S + .1)  # too late to be used
+    good = {"seconds": 1.0, "failures": []}
+    assert c.as_used(row, nothing, right, True, good) and c.as_used(row, other, right, True, good)  # the LLM corrects the rules
+    assert not c.as_used(row, nothing, None, True, good) and not c.as_used(row, nothing, right, False, good)
+    assert not c.as_used(row, nothing, right, True, good | {"seconds": c.LIMIT_S + .1})  # too late to be used
+    assert not c.as_used(row, nothing, right, True, good | {"failures": ["503"]})  # RESQ does not ask twice
 
 
 @pytest.mark.parametrize("text,language,faults", [
     ("Booked for 24 December.", "en", []), (None, "en", ["no_reply"]), ("24 December ko aayega", "hi", ["wrong_script"]),
-    ("24 दिसंबर", "hinglish", ["wrong_script"]), ("Booked for 2412", "en", ["missing_date"]), ("24 Dec, with a refund", "en", ["promise"])])
+    ("24 दिसंबर", "hinglish", ["wrong_script"]), ("Booked for 2412", "en", ["missing_date"]), ("எ们的 குழு 24", "ta", ["wrong_script"]),
+    ("24 Dec, from Delhivery", "en", ["wrong_company"]), ("24 टीम குழு", "hi", ["wrong_script"]), ("24 Dec, with a refund", "en", ["promise"])])
 def test_faults_in_a_reply(text, language, faults):
     assert c.check_reply(text, language, ("24",)) == faults
 

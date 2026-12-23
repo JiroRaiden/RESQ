@@ -4,7 +4,7 @@
 
 ## Provisional result, free Gemini key
 
-Run by Bishal from a home PC in India on 23 Dec 2026.
+Run by Bishal from a home PC in India on 23 Dec 2026. The answers are in [`llm_comparison_free_tier.json`](../eval/results/llm_comparison_free_tier.json).
 
 | | Rules only | Gemini 3.5 Flash-Lite |
 |---|---|---|
@@ -15,12 +15,18 @@ Run by Bishal from a home PC in India on 23 Dec 2026.
 | - English / Hindi / Hinglish / Tamil, of 40 each | 19 / 26 / 26 / 17 | 40 / 38 / 40 / 40 |
 | **As RESQ used it then: LLM only where the rules found nothing** | 88 of 160 (55%) | **131 of 160 (81.9%)** |
 | Invalid output | | 0 of 160 |
-| Seconds, median / slowest 5% | | 1.44 / **8.49** |
-| Replies without faults | | 30 of 32 |
+| **As RESQ uses it now**, answers after 6 seconds not used | 88 of 160 (55%) | **142 of 160 (88.8%)** |
+| - the same, had every answer come in time | | 156 of 160 (97.5%) |
+| Seconds, median / slowest 5% | | 1.44 / **8.49**; 24 of 160 took over 6 |
+| Failed requests that were repeated | | 14, for 192 answers |
+| Replies without faults | | 28 of 32 |
 | ₹ per 1,000 conversations: reads all / as used then | 0 | 33.62 / 9.65 |
 
 - **The choice rule says "rules only"**, because the slowest 5% took longer than the 6-second limit set in advance. The limit stays as it is. The requests used a free key and a home connection, so latency needs measuring again with a paid key.
-- **The scores ignore the time limit.** In RESQ, an answer after 6 seconds is dropped and the rules' reading is used, so with this latency at least 8 of the 160 answers would have been lost.
+- **Speed now costs more than understanding.** RESQ drops an answer after 6 seconds and uses the rules' reading. 24 answers (15%) were that late, which costs 14 correct readings. Only the 142 takes this into account.
+- **142 is still slightly generous.** The 14 failed requests were repeated in the test, while RESQ asks only once. The file does not say which messages they belong to; the script now records that and counts them as not answered.
+- **Two messages were misunderstood**, both Hindi: "around twelve in the day" as morning instead of afternoon, and "some day next week, not sure yet" as not knowing who ordered.
+- **Written replies are not safe to send unread.** Two called the company "Delhivery", a real courier with a similar name. One Tamil reply began with Chinese characters, and one Hinglish reply contained a Hindi word in Devanagari. The first three passed the original check, which now looks for them. The check also flags a fourth Tamil reply for a promise, wrongly: it says a discount is not possible. RESQ sends reviewed templates only, so no customer could get any of these.
 - **Gemini 3.8 Flash is unfinished**: 4 of 192 answers before the request limit stopped it. It has no score.
 - Claude wrote the messages and the expected answers. Nobody has rated how natural the replies sound.
 
@@ -43,7 +49,7 @@ The rules were not changed, because these messages must stay unseen.
 On 23 Dec 2026 Bishal decided that the LLM should read almost every message. It now also **replaces** the rules' reading of intent, day and time instead of only filling gaps. Details are in [architecture.md](architecture.md).
 
 - An LLM that is always right would now reach 158 of 160 (it is asked about 158). One of the two misses is deliberate: an unusual Tamil yes that only the LLM understands. RESQ asks again, because a write needs the rules to see the yes too.
-- **How Flash-Lite scores this way has not been measured.** The 81.9% above is from before the change. The comparison now scores the new way, and counts answers after 6 seconds as not used.
+- With Flash-Lite's saved answers, the new way gives the 142 in the table above, against 122 the old way with the same 6-second limit. The 131 above ignored the limit.
 - The cost is close to the "reads all" figure.
 
 ## What the rules alone achieve

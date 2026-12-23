@@ -1,0 +1,11 @@
+{$SITE_ADDRESS} {
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 100KB
+	}
+	reverse_proxy resq:8000 {
+		transport http {
+			response_header_timeout 120s
+		}
+	}
+}

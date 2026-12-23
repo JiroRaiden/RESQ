@@ -26,7 +26,7 @@ def make(tmp_path, tms):
 
     def build(host="127.0.0.1", base="http://127.0.0.1", signed_in=True, **overrides):
         _failures.clear()
-        settings = Settings(_env_file=None, db_path=str(tmp_path / "c.db"), tms_backoff_base_s=0, tms_api_key="k",
+        settings = Settings(_env_file=None, db_path=str(tmp_path / f"{len(opened)}.db"), tms_backoff_base_s=0, tms_api_key="k",
                             poll_interval_s=0, reconcile_delays_s=(0, 0, 0), tms_rate_window_s=0.001, **overrides)
         services = Services(settings, tms_transport=tms)
         services.operations._today = lambda: TODAY

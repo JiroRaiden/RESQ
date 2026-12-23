@@ -4,11 +4,24 @@
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -n 4 -m "not live"       # offline, about 7 seconds
-RESQ_LIVE_TMS=1 pytest -m live  # real sandbox, about 3 minutes because of the rate limit
+pytest -n 4 -m "not live"       # offline, about 15 seconds
+RESQ_LIVE_TMS=1 pytest -n 4 -m live  # real sandbox, about 90 seconds
 ```
 
 Live tests create their own free sandbox tenants. They need no key.
+
+## Phase 7 results (23 Dec 2026)
+
+| Check | Result |
+|---|---|
+| Offline suite, with 3 new start-up tests | **964 passed** |
+| Live suites: contract, lost replies, ingestion, conversations | **24 passed** |
+| `deploy/check.py` through HTTPS, containers against the live TMS | 6 of 6 passed |
+| README steps 1 to 4 and 6 in a new clone with newly installed packages | Behaved as written. Step 5, takeover, was run in Chrome in Phase 5 |
+
+One console test failed on the first run. It opened one database in several apps at once, which RESQ now refuses. The test was changed to use separate databases.
+
+The container was replaced between the customer's choice and the yes; the TMS then held one booking. AWS was not tested. See [deployment.md](deployment.md).
 
 ## Phase 6 results (23 Dec 2026)
 

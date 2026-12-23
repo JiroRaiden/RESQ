@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 import httpx
@@ -10,6 +10,11 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 from app.agent import Agent, Conflict, NotFound
 from app.board import Board
@@ -88,6 +93,21 @@ class Services:
         self.db.close()
 
 
+@contextmanager
+def only_process(db_path: str):
+    """Refuse a second process on the same database. The TMS limiter and the conversation
+    locks live in memory, so two processes would each use the whole request allowance."""
+    if fcntl is None:  # Windows has no flock; run one process there
+        yield
+        return
+    with open(f"{db_path}.lock", "w") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("Another RESQ process is using this database. Run one process with one worker.") from None
+        yield
+
+
 async def _repeat(name: str, seconds: float, work) -> None:
     while True:
         try:
@@ -151,13 +171,14 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         install_log_scrubbing()
-        app.state.services = services or Services(settings)
-        tasks = [asyncio.create_task(_repeat(*job)) for job in app.state.services.background()]
-        yield
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        await app.state.services.aclose()
+        with only_process(settings.db_path):
+            app.state.services = services or Services(settings)
+            tasks = [asyncio.create_task(_repeat(*job)) for job in app.state.services.background()]
+            yield
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await app.state.services.aclose()
 
     app = FastAPI(title="RESQ", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 

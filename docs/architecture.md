@@ -1,6 +1,6 @@
 # RESQ architecture
 
-Status: sections 5, 6 and the ingestion part of this design are built (Phase 3). The rest is design for Phases 4–7. See [implementation-status.md](implementation-status.md). Statements marked "verified" were tested against the live sandbox on 23 Dec 2026.
+Status: built. For what is tested, partial or waiting, see [implementation-status.md](implementation-status.md). Statements marked "verified" were tested against the live sandbox on 23 Dec 2026.
 
 ## 1. System overview
 
@@ -332,4 +332,6 @@ flowchart LR
 
 ## 9. Deployment
 
-One Docker container on one AWS instance (Lightsail or EC2) with a persistent volume for SQLite and HTTPS in front. Hosts with temporary disks are unsuitable, because losing the journal would remove the duplicate-booking protection.
+One RESQ container behind Caddy, which handles HTTPS, on one AWS instance (Lightsail or EC2) with a persistent volume for SQLite. Hosts with temporary disks are unsuitable, because losing the journal would remove the duplicate-booking protection.
+
+The rate limiter and the conversation locks are **local to one process**. RESQ takes a file lock at startup and refuses a second process on the same database (Linux and macOS; Windows has no such lock). Two servers with separate databases are not protected from each other. Steps, backups and what has been checked: [deployment.md](deployment.md).

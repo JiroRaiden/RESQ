@@ -1,0 +1,41 @@
+# One RESQ container behind Caddy, which obtains and renews the HTTPS certificate.
+# Start: deploy/setup.sh <domain>, or fill in deploy/.env and run
+#   docker compose -f deploy/compose.yaml up -d --build
+name: resq
+
+services:
+  resq:
+    build: ..
+    image: resq
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      RESQ_DB_PATH: /data/resq.db
+      RESQ_CONSOLE_PASSWORD: ${RESQ_CONSOLE_PASSWORD:?set it in deploy/.env}
+      RESQ_SECRET_KEY: ${RESQ_SECRET_KEY:?set it in deploy/.env}
+    volumes:
+      - resq-data:/data
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 40s
+    logging: &logs
+      options: {max-size: 10m, max-file: "5"}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set it in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      resq: {condition: service_healthy}
+    logging: *logs
+
+volumes:
+  resq-data:
+  caddy-data:

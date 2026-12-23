@@ -1,35 +1,129 @@
 # RESQ
 
-Recovery and Engagement System for Quick Delivery. *Every failed delivery deserves another chance.*
+**Recovery and Engagement System for Quick Delivery.** *Every failed delivery deserves another chance.*
 
-RESQ contacts customers after a failed cash-on-delivery attempt, agrees the next step in their language, and records it in the Dellivery TMS without ever booking twice.
-
-**Current state:** the TMS core, conversation agent and evaluation endpoints are built and tested. The operations console, customer simulator and human takeover work too. Deployment is still to come. See [implementation status](docs/implementation-status.md).
-
-```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
-pytest -m "not live"
-uvicorn app.main:app   # console at http://localhost:8000
-```
-
-| Path | Contents |
-|---|---|
-| `app/main.py` | Web application and evaluation endpoints |
-| `app/agent.py` | Conversation states, confirmation, actions, handoff |
-| `app/nlu.py`, `app/text.py`, `app/llm.py` | Understanding: rules first, optional LLM |
-| `app/replies.py` | Every customer message, in four languages |
-| `app/console.py`, `app/board.py`, `app/static/index.html` | Operations console, simulator and metrics |
-| `app/voice_fallback.py` | Optional voice call, simulated unless configured |
-| `app/safety.py`, `app/pincode.py` | Masking, promise check, address checks |
-| `app/tms_client.py` | All TMS traffic: limiter, retries, pagination, cache |
-| `app/operations.py` | Duplicate-safe writes: journal, reconciliation, escalation |
-| `app/ingest.py` | Copies open NDRs into RESQ |
-| `app/db.py` | SQLite schema and append-only timeline |
-| `app/tenants.py`, `app/crypto.py`, `app/config.py` | Per-key clients, encryption, settings and brand rules |
-| `eval/` | Evaluation script, unseen conversations and results |
-| `docs/` | Discovery, architecture, testing, status |
+When a cash-on-delivery parcel cannot be delivered, RESQ chats with the customer in English, Hindi, Hinglish or Tamil, agrees the next step, and records it in the Dellivery TMS. The TMS sometimes loses the reply to a write it has already processed; RESQ still books only once.
 
 ![The operations console](docs/images/desk.png)
 
-Settings are listed in [.env.example](.env.example).
+## Quick start
+
+Python 3.13 was used for all tests.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+uvicorn app.main:app
+```
+
+Open <http://localhost:8000> and enter your name. No keys are needed: on first use RESQ creates its own free TMS sandbox account.
+
+## Try it in five minutes
+
+1. In the console, open the customer simulator and create a customer with the reason *not reachable* and the language Hinglish.
+2. Reply as the customer: `kal shaam 5 baje bhej dena`. RESQ reads the calendar date back and asks for a yes. Nothing is booked yet. If tomorrow is a Sunday, it explains that and asks for another day.
+3. Reply `haan sahi hai`. The booking appears in the timeline on the right as *Sent to delivery system*, then *Delivery system confirmed*.
+4. Create an address problem in Tamil and send an address with pincode `000000`. RESQ refuses it and asks again.
+5. Take over a chat with one click. The agent goes silent until you hand it back.
+6. Reply `STOP` as any customer. One polite confirmation follows, and nothing after it.
+
+## What it does
+
+| Area | Behaviour |
+|---|---|
+| Conversation | One pass extracts date, time, address, landmark, pincode and prepaid intent. It repeats the plan and waits for a yes |
+| Write-back | Re-attempt, address, prepaid link, return and opt-out, each verified in the TMS before the customer is told |
+| Duplicate protection | Durable journal, a fingerprint for each request, reads before any resend, and a person when the result stays unclear |
+| Rules in code | Brand permissions, date limits and pincode checks. The LLM can suggest a meaning, never an action |
+| Safety | STOP handled first, personal data masked and encrypted, promises of money blocked, abuse closed politely |
+| Operations console | Queue, filters, metrics, chat, timeline, one-click takeover, manual replies and bookings |
+| Silence | One reminder, then a person. An optional voice call can come between them; it is off by default |
+
+What is unfinished or unproven is listed in [implementation status](docs/implementation-status.md). The main points: no real WhatsApp channel, no real LLM or phone provider has been connected, and Hindi and Tamil wording needs a native reviewer.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  TMS[("Dellivery TMS")] --> ING["Ingestion"] --> AG["Agent<br/>state machine"]
+  CH["Customer chat"] --> SAFE["STOP and masking"] --> NLU["Understanding<br/>rules, optional LLM"] --> AG
+  AG --> RULES["Business and brand rules"] --> OPS["Write journal<br/>and reconciliation"] --> TMS
+  DESK["Operations console"] --> AG
+```
+
+One Python process and one SQLite file. **Run one instance only.** The TMS limit of 25 requests a minute is enforced inside the process, so RESQ refuses to start a second process on the same database file (on Linux and macOS). Details, diagrams and the database schema: [architecture](docs/architecture.md).
+
+**Stack:** Python, FastAPI, Pydantic, httpx, SQLite in WAL mode, plain HTML and JavaScript without a build step, Docker, Caddy.
+
+| Path | Contents |
+|---|---|
+| `app/main.py` | Web application, evaluation endpoints, background jobs |
+| `app/agent.py` | Conversation states, confirmation, handoff |
+| `app/nlu.py`, `app/text.py`, `app/llm.py` | Understanding: rules first, optional LLM |
+| `app/replies.py` | Every customer message, in four languages |
+| `app/tms_client.py` | All TMS traffic: limiter, retries, pagination, cache |
+| `app/operations.py` | Duplicate-safe writes: journal, reconciliation, escalation |
+| `app/safety.py`, `app/pincode.py`, `app/crypto.py` | Masking, promise check, address checks, encryption |
+| `app/console.py`, `app/board.py`, `app/static/index.html` | Operations console, simulator and metrics |
+| `app/ingest.py`, `app/tenants.py`, `app/db.py`, `app/config.py` | Polling, TMS accounts, schema and timeline, settings and brand rules |
+| `app/voice_fallback.py` | Optional voice call, simulated unless configured |
+| `eval/`, `tests/`, `deploy/` | Evaluation, tests, hosting |
+
+## Settings
+
+All settings are optional for local use. Copy [.env.example](.env.example) to `.env` to change them; it explains each one. The most important:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ENABLE_EVAL_HOOKS` | `false` | Adds the evaluation endpoints |
+| `RESQ_CONSOLE_PASSWORD` | empty | Required to use the console from another machine, **including through Docker** |
+| `RESQ_SECRET_KEY` | empty | Encrypts personal data. When empty, a key file is created beside the database |
+| `RESQ_DB_PATH` | `resq.db` | Must be on a disk that survives restarts |
+| `RESQ_TMS_API_KEY` | empty | Your TMS account. Also turns on polling for new failed deliveries |
+| `RESQ_LLM_BASE_URL`, `_MODEL`, `_API_KEY` | empty | Any OpenAI-compatible provider. Without them RESQ uses rules only |
+| `RESQ_BRANDS_FILE` | empty | JSON list of brand rules. The pilot pack supplies none, so its ten brands allow every action |
+
+## Docker
+
+```bash
+docker build -t resq .
+docker run -d --name resq -p 127.0.0.1:8000:8000 -v resq-data:/data \
+  -e RESQ_CONSOLE_PASSWORD=choose-one -e ENABLE_EVAL_HOOKS=true resq
+```
+
+Then open <http://localhost:8000> in Chrome or Firefox and sign in with that password. The database lives in the `resq-data` volume.
+
+## Deployment
+
+On an Ubuntu server with ports 80 and 443 open: `sudo deploy/setup.sh your.domain`. It starts RESQ behind HTTPS and generates the passwords. Steps for AWS, backups and updates: [deployment guide](docs/deployment.md).
+
+## Evaluation endpoints
+
+Available only with `ENABLE_EVAL_HOOKS=true`.
+
+```bash
+curl -X POST http://localhost:8000/api/eval/conversations -H 'Content-Type: application/json' \
+  -d '{"awb": "SHIPMENT_ID", "tms_api_key": "API_KEY"}'
+# {"conversation_id": "…", "messages": [{"text": "…"}]}
+
+curl -X POST http://localhost:8000/api/eval/conversations/CONVERSATION_ID/messages \
+  -H 'Content-Type: application/json' -d '{"text": "kal shaam ko bhej do"}'
+# {"messages": [{"text": "…"}]}
+```
+
+The second call answers only after any TMS write has been confirmed, reconciled or handed to a person. Any valid TMS key works, and each key has its own request limit.
+
+## Testing
+
+```bash
+pytest -n 4 -m "not live"          # offline, about 15 seconds
+RESQ_LIVE_TMS=1 pytest -n 4 -m live   # real sandbox, about 90 seconds
+python -m eval.run_eval            # 300 pilot conversations
+python3 deploy/check.py https://your.domain   # a running deployment, against the real TMS
+```
+
+On wording RESQ had not seen, 157 of 181 conversations (87%) ended correctly at the first attempt, and the hardest set scored 78%. How these were measured, and why the 300 pilot conversations are not an accuracy score: [evaluation](docs/evaluation.md). Test results: [testing](docs/testing.md).
+
+## Documents
+
+[Discovery](docs/discovery.md) · [Architecture](docs/architecture.md) · [Assessment of the pilot pack and TMS](docs/assessment.md) · [Evaluation](docs/evaluation.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) · [Walkthrough notes](docs/walkthrough_notes.md) · [Implementation status](docs/implementation-status.md)

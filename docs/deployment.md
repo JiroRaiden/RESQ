@@ -1,0 +1,57 @@
+# Deployment
+
+**Status, 23 Dec 2026: RESQ has not been deployed to AWS.** No account was available. The same files were run on a development machine, with HTTPS on `localhost` and the live TMS sandbox. What that did and did not prove is at the end.
+
+## What you get
+
+Two containers on one server: Caddy (HTTPS on ports 80 and 443) and RESQ (not reachable directly). RESQ runs as an ordinary user on a read-only filesystem, and writes only to its data volume.
+
+One server is a requirement, not a starting point. The TMS rate limiter and the conversation locks work within one process. RESQ refuses a second process on the same data, but two servers with separate data would not notice each other. Do not use a host with temporary disks: losing the write journal removes the duplicate-booking protection.
+
+## Steps on AWS
+
+1. **Create the server.** Lightsail or EC2, Ubuntu 24.04, at least 1 GB of memory, in Mumbai (`ap-south-1`). Attach a static IP address.
+2. **Open the firewall** for ports 80 and 443 to everyone, and 22 to your own address only.
+3. **Choose a name.** Point a domain's A record at the address. Without a domain, `13-234-10-20.sslip.io` resolves to 13.234.10.20; sslip.io is a free third-party service, fine for a demonstration.
+4. **Install and start:**
+
+   ```bash
+   git clone <repository address> resq && cd resq
+   sudo deploy/setup.sh your.domain
+   ```
+
+   This installs Docker if needed, writes random secrets to `deploy/.env`, builds, and waits until RESQ is healthy.
+5. **Check it from another machine:** `python3 deploy/check.py https://your.domain`. It holds three conversations and reads the TMS to confirm that each result was recorded once.
+6. **Sign in** with the password in `deploy/.env`.
+
+`deploy/.env` accepts every setting from [.env.example](../.env.example). After a change, run `sudo deploy/setup.sh your.domain` again.
+
+## Before the evaluation
+
+- `ENABLE_EVAL_HOOKS=true` is set by the script. These routes have no login, because the contract has none; each caller brings a TMS key. Turn them off after the event.
+- All console users share one password.
+
+## Running it
+
+| Task | Command, from the repository folder |
+|---|---|
+| Logs | `sudo docker compose -f deploy/compose.yaml logs -f resq` |
+| Update | `git pull && sudo deploy/setup.sh your.domain` |
+| Back up | `sudo docker compose -f deploy/compose.yaml exec resq python -c "import sqlite3; sqlite3.connect('/data/resq.db').backup(sqlite3.connect('/data/backup.db'))"` then `sudo docker compose -f deploy/compose.yaml cp resq:/data/backup.db .` |
+| Stop | `sudo docker compose -f deploy/compose.yaml down` (add `-v` only to erase all data) |
+
+Keep a copy of `RESQ_SECRET_KEY` apart from the backups. Without it, stored personal data cannot be read.
+
+Updating restarts RESQ for a few seconds. Conversations continue where they were, and an interrupted write is checked against the TMS before anything is sent again.
+
+## What was checked, and what was not
+
+| Checked on 23 Dec 2026, on a development machine | Result |
+|---|---|
+| `setup.sh` with Docker already installed | Both containers healthy; a second run keeps the secrets |
+| `deploy/check.py` through HTTPS, live TMS | All 6 checks passed |
+| Container replaced between the customer's choice and the yes | One booking in the TMS |
+| Second process inside the container | Refused |
+| Backup command | Copy opened and read |
+
+Not checked: AWS itself, the installation of Docker by the script on a new server, a public certificate, and behaviour over days.

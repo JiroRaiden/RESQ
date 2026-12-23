@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 23 Dec 2026, after Phase 6. "Completed" means built and covered by passing tests.
+Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passing tests.
 
 ## Completed
 
@@ -28,6 +28,8 @@ Updated 23 Dec 2026, after Phase 6. "Completed" means built and covered by passi
 | One reminder per conversation, then a person | Offline tests; live run in Chrome |
 | Customer simulator in four languages | Offline tests; live run in Chrome |
 | NDR polling on a schedule, when `RESQ_TMS_API_KEY` is set | Offline test of one run |
+| Docker image and HTTPS set-up for one server | Built and run on a development machine against the live TMS; see [deployment.md](deployment.md) |
+| One process per database, enforced at startup | Offline test; tried inside the container |
 | Evaluation of 300 pilot and 181 unseen conversations | [evaluation.md](evaluation.md); 40 also run live |
 
 ## Partially completed
@@ -42,26 +44,35 @@ Updated 23 Dec 2026, after Phase 6. "Completed" means built and covered by passi
 
 ## Not implemented
 
-Docker, deployment, walkthrough notes and full README (Phase 7).
+- Correcting a confirmed booking automatically. The TMS has no cancel call, so a change goes to a person unless `RESQ_ALLOW_REBOOKING` is on.
+- TMS webhooks. RESQ polls instead, because the TMS team says webhooks drop events.
+- Individual operator accounts, and more than one RESQ instance.
 
-## Waiting on something external
+## Blocked by an external dependency
 
 | Item | Needed |
 |---|---|
+| AWS deployment | An AWS account. None has been attempted |
 | Public GitHub repository | Created by Bishal |
-| LLM understanding | Provider choice |
-| Deployment | AWS account; no deployment has been attempted |
-| TMS webhooks | A public URL |
+| LLM understanding with a real provider | Provider choice and key |
+| Real WhatsApp messages and phone calls | Business accounts with the providers |
 
 ## Gates
 
-| Gate | Status |
-|---|---|
-| 1 TMS connectivity | Passed live |
-| 2 Pagination | Passed live |
-| 3 Rate limiting | Passed in tests, for one process |
-| 4 Transient failures | Passed in tests |
-| 5 No duplicates after a lost response | Passed in tests and against the live TMS |
-| 8 Writes confirmed or reconciled | Passed through live conversations, including lost replies |
-| 12 Timeline | Passed: agent, customer, operator and TMS events are recorded and shown |
-| 6, 7, 9, 10, 11, 13, 14, 15 | Not signed off; reviewed together at the end |
+| Gate | Result | Evidence |
+|---|---|---|
+| 1 TMS connectivity | Passed | Live contract tests, 12 of 12; also from inside the container |
+| 2 Pagination | Passed | Live scan of all 2,000 failed deliveries; moving and failing pages tested offline |
+| 3 Rate limiting | Passed, **one process only** | No 60-second window exceeds the limit (offline, simulated clock). A second process is refused |
+| 4 Transient failures | Passed | 429, 500, 502, 503, 504 and timeouts tested offline; real 500s retried in live runs |
+| 5 No duplicate after a lost response | Passed | `test_tms_idempotency.py`; on the live TMS with the reply discarded on purpose |
+| 6 Four languages | Passed, **not fluently reviewed** | 6 live conversations and 40 live evaluation runs; first-run scores in [evaluation.md](evaluation.md). No native reviewer yet |
+| 7 Structured, validated outcomes | Passed | Dates, slots, addresses and pincodes are checked in code before a write |
+| 8 Writes confirmed or reconciled | Passed | Customer is told only after the TMS confirms; live, including lost replies |
+| 9 STOP | Passed for known wordings | Offline and live. Evaluation found one missed Tamil wording, now fixed; another unknown wording is possible |
+| 10 Personal data | Passed | Prompts, logs, events and errors checked in `test_safety_pii.py`. No real LLM was called |
+| 11 Human takeover | Passed | Enforced in the backend; `test_takeover.py` and a run in Chrome |
+| 12 Timeline | Passed | Append-only in the database; all required event types |
+| 13 Evaluation contract | Passed | `test_eval_hooks.py`; over HTTPS with `deploy/check.py`. The judges' own evaluator has not been seen |
+| 14 Deploy and demonstrate | **Partly** | Runs in Docker behind HTTPS on a development machine. Not on AWS |
+| 15 Documentation | Passed | README steps followed in a new clone; commands in the deployment guide run where possible |

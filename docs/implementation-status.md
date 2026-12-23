@@ -36,7 +36,8 @@ Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passi
 
 | Feature | What is missing |
 |---|---|
-| LLM understanding | Built and tested with a simulated provider; no real provider connected. RESQ works without it |
+| LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers only. RESQ works without them |
+| LLM provider comparison | Built; rules-only baseline measured. No real model has been run. See [llm-comparison.md](llm-comparison.md) |
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
 | Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
@@ -54,7 +55,7 @@ Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passi
 |---|---|
 | AWS deployment | An AWS account. None has been attempted |
 | Public GitHub repository | Created by Bishal |
-| LLM understanding with a real provider | Provider choice and key |
+| LLM comparison and choice | A Gemini key and a Claude key |
 | Real WhatsApp messages and phone calls | Business accounts with the providers |
 
 ## Gates

@@ -1,0 +1,151 @@
+"""The comparison itself: scoring, failures, choice and rating sheet. Providers are simulated."""
+
+import csv
+import json
+from datetime import date
+
+import httpx
+import pytest
+
+from app.llm import Proposal
+from eval import compare_llms as c
+
+ROW = {"id": "x", "language": "en", "state": "AWAITING_RESPONSE", "text": "Friday morning", "intents": ["reschedule"], "day_offset": 2, "slots": ["morning"]}
+RIGHT = {"intent": "reschedule", "language": "en", "delivery_date": "2026-12-25", "slot": "morning"}
+
+
+def test_the_held_out_set_is_complete_and_new():
+    rows = c.load("eval/llm_heldout.jsonl")
+    assert len({r["id"] for r in rows}) == 160
+    assert all(sum(r["language"] == language for r in rows) == 40 for language in c.LANGUAGES)
+    known = {t.lower() for name in ("data/sample_conversations.jsonl", *(f"eval/unseen_{x}.jsonl" for x in "abc"))
+             for r in c.load(name) for t in r["customer_turns"]}
+    assert not known & {r["text"].lower() for r in rows}
+    for r in rows:
+        assert Proposal(intent=r["intents"][0], language=r["language"], delivery_date=c.expected_day(r), slot=r["slots"][0])
+
+
+@pytest.mark.parametrize("change,wrong", [({}, set()), ({"intent": "confirm"}, {"intent"}), ({"delivery_date": "2026-12-24"}, {"date"}),
+                                          ({"slot": None}, {"slot"}), ({"language": "hi"}, {"language"})])
+def test_scoring_of_an_answer(change, wrong):
+    score = c.score_proposal(ROW, Proposal(**RIGHT | change))
+    assert {k for k in ("intent", "date", "slot", "language") if not score[k]} == wrong
+    assert score["understood"] is (not wrong - {"language"})
+
+
+def test_an_invented_date_is_counted():
+    row = ROW | {"day_offset": None, "slots": [None]}
+    assert c.score_proposal(row, Proposal(**RIGHT))["invented"] and not c.score_proposal(row, None)["understood"]
+
+
+def test_the_llm_is_used_only_where_the_rules_find_nothing():
+    row = ROW | {"text": "blorp"}
+    (nothing, _, ok), (found, _, _) = c.read_rules([row, ROW | {"text": "tomorrow evening"}])
+    right = Proposal(**RIGHT)
+    assert c.as_used(row, nothing, right, ok) and not c.as_used(row, nothing, None, ok) and not c.as_used(row, nothing, right, False)
+    assert not c.as_used(row, found, right, True)  # the rules read another day, and they win
+
+
+@pytest.mark.parametrize("text,language,faults", [
+    ("Booked for 24 December.", "en", []), (None, "en", ["no_reply"]), ("24 December ko aayega", "hi", ["wrong_script"]),
+    ("24 दिसंबर", "hinglish", ["wrong_script"]), ("Booked for 2412", "en", ["missing_date"]), ("24 Dec, with a refund", "en", ["promise"])])
+def test_faults_in_a_reply(text, language, faults):
+    assert c.check_reply(text, language, ("24",)) == faults
+
+
+def test_todays_templates_pass_the_same_checks():
+    figures = {name: f for name, _, _, f in c.SITUATIONS}
+    assert not [r for r in c.template_replies() if c.check_reply(r["text"], r["language"], figures[r["situation"]])]
+
+
+def test_chance_is_told_from_a_real_difference():
+    assert c.paired_p([True] * 20, [True] * 10 + [False] * 10) < .01
+    assert c.paired_p([True, False] * 5, [False, True] * 5) == 1 and c.paired_p([True], [True]) == 1
+
+
+def result(name, understood, price, invalid=0, p95=1.0, used=None):
+    return {"name": name, "_understood": [True] * understood + [False] * (100 - understood),
+            "_used": [True] * (used or understood) + [False] * (100 - (used or understood)),
+            "invalid_output": {"correct": invalid, "of": 100}, "never_answered": 0, "seconds": {"median": 1.0, "p95": p95},
+            "inr_per_1000_conversations": {"now": {"llm_reads_every_message": price}}}
+
+
+@pytest.mark.parametrize("models,choice", [
+    ([result("dear", 92, 90), result("cheap", 90, 10)], "cheap"),            # no measurable difference: price decides
+    ([result("dear", 95, 90), result("cheap", 70, 10)], "dear"),             # a real difference: accuracy decides
+    ([result("dear", 95, 90, invalid=2), result("cheap", 70, 10)], "cheap"),  # unreliable output
+    ([result("dear", 95, 90, p95=9.0), result("cheap", 70, 10)], "cheap"),    # too slow
+    ([result("dear", 95, 90, used=52)], "rules only")])                       # no gain in actual use
+def test_the_choice_follows_the_rule_set_in_advance(models, choice):
+    assert c.recommend(models, [True] * 50 + [False] * 50)["choice"] == choice
+
+
+ENTRIES = [{"name": "G", "provider": "gemini", "model": "g", "effort": "low"}, {"name": "A", "provider": "anthropic", "model": "a", "effort": "low"}]
+
+
+def provider(kind, fail_first=(), text=None):
+    """Answers every question correctly for ROW, after the given failures."""
+    failures = list(fail_first)
+
+    def handle(request):
+        if failures:
+            return httpx.Response(failures.pop(0), json={"error": "secret-key is wrong"}, headers={"retry-after": "0"})
+        body = json.loads(request.content)
+        asks_json = "responseFormat" in body.get("generationConfig", {}) or "format" in body.get("output_config", {})
+        out = text or (json.dumps(RIGHT) if asks_json else "24 25 December")
+        if kind == "gemini":
+            return httpx.Response(200, json={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": out}]}}],
+                                             "usageMetadata": {"promptTokenCount": 1000, "candidatesTokenCount": 100}})
+        return httpx.Response(200, json={"stop_reason": "end_turn", "content": [{"type": "text", "text": out}],
+                                         "usage": {"input_tokens": 1000, "output_tokens": 100}})
+    return httpx.MockTransport(handle)
+
+
+async def run(tmp_path, askers):
+    data = tmp_path / "d.jsonl"
+    data.write_text(json.dumps(ROW), "utf-8")
+    return await c.compare(str(data), askers, {"G": {"now": [1, 10]}, "A": {"now": [1, 10]}}, 100, 2)
+
+
+async def test_complete_run_with_both_providers(tmp_path):
+    report = await run(tmp_path, [c.Asker(e, "secret-key", provider(e["provider"])) for e in ENTRIES])
+    for r in report["models"]:
+        assert r["understood"]["percent"] == 100 and r["invalid_output"]["correct"] == 0
+        # (1000 x $1 + 100 x $10) / 1M x Rs 100 x 2 messages x 1000 conversations
+        assert r["inr_per_1000_conversations"]["now"]["llm_reads_every_message"] == 400
+    assert "secret-key" not in json.dumps(report) and "| Understood completely |" in c.table(report)
+
+
+async def test_failures_are_counted_and_not_hidden(tmp_path):
+    busy = c.Asker(ENTRIES[0], "k", provider("gemini", fail_first=[429, 500]), wait_s=0)
+    broken = c.Asker(ENTRIES[1], "k", provider("anthropic", text="sorry, no JSON"), wait_s=0)
+    first, second = (await run(tmp_path, [busy, broken]))["models"]
+    assert first["temporary_failures"] == 2 and first["understood"]["correct"] == 1
+    assert second["invalid_output"]["correct"] == 1 and second["understood"]["correct"] == 0
+
+
+async def test_a_refused_key_is_reported_without_showing_it(tmp_path):
+    bad = c.Asker(ENTRIES[0], "secret-key", provider("gemini", fail_first=[401]))
+    good = c.Asker(ENTRIES[1], "secret-key", provider("anthropic"))
+    report = await run(tmp_path, [bad, good])
+    assert "401" in report["refused"]["G"] and "secret-key" not in json.dumps(report)
+    assert [r["name"] for r in report["models"]] == ["A"]  # the other provider is still measured
+
+
+def test_rating_sheet_hides_the_authors_and_reads_back(tmp_path):
+    sheet = tmp_path / "rate.csv"
+    c.write_sheet({"RESQ template": c.template_replies(), "G": c.template_replies()}, sheet)
+    rows = list(csv.DictReader(sheet.open(encoding="utf-8-sig", newline="")))
+    assert len(rows) == 64 and "RESQ template" not in sheet.read_text("utf-8-sig")
+    for row in rows[:20]:
+        row |= {"natural_1_to_5": "4", "correct_yes_or_no": "Yes"}
+    with sheet.open("w", newline="", encoding="utf-8-sig") as handle:
+        out = csv.DictWriter(handle, rows[0])
+        out.writeheader()
+        out.writerows(rows)
+    ratings = c.read_ratings(sheet)
+    assert ratings["G, All"]["natural"] == 4 and ratings["G, All"]["correct"]["of"] + ratings["RESQ template, All"]["correct"]["of"] == 20
+
+
+def test_expected_days_count_from_a_wednesday():
+    assert c.TODAY.weekday() == 2 and c.expected_day(ROW) == date(2026, 12, 25)

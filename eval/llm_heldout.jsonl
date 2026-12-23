@@ -1,0 +1,160 @@
+{"id": "en-01", "language": "en", "state": "AWAITING_RESPONSE", "text": "I'm back from my trip on Friday, anytime after lunch works", "intents": ["reschedule"], "day_offset": 2, "slots": ["afternoon"]}
+{"id": "en-02", "language": "en", "state": "AWAITING_RESPONSE", "text": "The guard refused to let your guy in. Send him again day after tomorrow, first thing", "intents": ["reschedule"], "day_offset": 2, "slots": ["morning"]}
+{"id": "en-03", "language": "en", "state": "AWAITING_RESPONSE", "text": "Tmrw but pls not before 6, I get home late from office", "intents": ["reschedule"], "day_offset": 1, "slots": ["evening"]}
+{"id": "en-04", "language": "en", "state": "COLLECTING_INFORMATION", "text": "Saturday would be ideal", "intents": ["reschedule"], "day_offset": 3, "slots": [null]}
+{"id": "en-05", "language": "en", "state": "COLLECTING_INFORMATION", "text": "Whenever, just make it after dark because I sleep during the day", "intents": ["reschedule"], "day_offset": null, "slots": ["evening"]}
+{"id": "en-06", "language": "en", "state": "AWAITING_RESPONSE", "text": "Not tomorrow, the day after that, around 11", "intents": ["reschedule"], "day_offset": 2, "slots": ["morning"]}
+{"id": "en-07", "language": "en", "state": "COLLECTING_INFORMATION", "text": "Can you do the 28th", "intents": ["reschedule"], "day_offset": 5, "slots": [null]}
+{"id": "en-08", "language": "en", "state": "AWAITING_RESPONSE", "text": "Either Friday or Saturday, whichever is easier for you", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "en-09", "language": "en", "state": "AWAITING_RESPONSE", "text": "I'll be at home the entire day tomorrow so come at noon", "intents": ["reschedule"], "day_offset": 1, "slots": ["afternoon"]}
+{"id": "en-10", "language": "en", "state": "AWAITING_RESPONSE", "text": "Some day next week maybe, not sure yet", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "en-11", "language": "en", "state": "AWAITING_RESPONSE", "text": "What on earth is this parcel? Nobody in this house bought anything", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "en-12", "language": "en", "state": "AWAITING_RESPONSE", "text": "This isn't mine. I have never shopped from this site", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "en-13", "language": "en", "state": "AWAITING_RESPONSE", "text": "My sister may have used my number to buy something, let me check with her", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "en-14", "language": "en", "state": "AWAITING_RESPONSE", "text": "Hmm I don't remember placing this, could be my husband", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "en-15", "language": "en", "state": "AWAITING_RESPONSE", "text": "Somebody is misusing my name and number to send me junk COD parcels", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "en-16", "language": "en", "state": "AWAITING_RESPONSE", "text": "This looks like one of those fake parcel cons, I'm going to report it", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "en-17", "language": "en", "state": "AWAITING_RESPONSE", "text": "I already bought the same thing from a shop nearby, so no need now", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "en-18", "language": "en", "state": "AWAITING_RESPONSE", "text": "You took way too long. I don't need it anymore, send it back", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "en-19", "language": "en", "state": "AWAITING_RESPONSE", "text": "Changed my mind about this one, please return it to the seller", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "en-20", "language": "en", "state": "AWAITING_RESPONSE", "text": "Enough of this chat, let me speak with an actual human being", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "en-21", "language": "en", "state": "AWAITING_RESPONSE", "text": "Give me a number I can call, typing is hard for me", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "en-22", "language": "en", "state": "AWAITING_RESPONSE", "text": "It reached me this morning, my neighbour had taken it", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "en-23", "language": "en", "state": "AWAITING_RESPONSE", "text": "Why are you messaging? The box is sitting on my table", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "en-24", "language": "en", "state": "AWAITING_RESPONSE", "text": "I had paid for this by card when I ordered, why are you asking for cash", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "en-25", "language": "en", "state": "AWAITING_RESPONSE", "text": "Money was already deducted from my account for this order", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "en-26", "language": "en", "state": "AWAITING_RESPONSE", "text": "Knock a hundred rupees off and I'll accept it", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "en-27", "language": "en", "state": "AWAITING_RESPONSE", "text": "What will you give me for all this delay?", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "en-28", "language": "en", "state": "AWAITING_RESPONSE", "text": "I never keep cash at home. Is there a link where I can pay by card?", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "en-29", "language": "en", "state": "AWAITING_RESPONSE", "text": "Can I settle this through GPay before he comes", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "en-30", "language": "en", "state": "AWAITING_RESPONSE", "text": "I shifted to a new flat last month, that's why he couldn't find me", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "en-31", "language": "en", "state": "COLLECTING_INFORMATION", "text": "You have the wrong building name on it, let me correct that", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "en-32", "language": "en", "state": "AWAITING_CONFIRMATION", "text": "Perfect, go ahead", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "en-33", "language": "en", "state": "AWAITING_CONFIRMATION", "text": "Yep that's the one", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "en-34", "language": "en", "state": "AWAITING_CONFIRMATION", "text": "Nope, you've got that wrong", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "en-35", "language": "en", "state": "AWAITING_CONFIRMATION", "text": "That's not what I asked for", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "en-36", "language": "en", "state": "AWAITING_RESPONSE", "text": "Please don't cancel it, I do want this parcel", "intents": ["wants_order"], "day_offset": null, "slots": [null]}
+{"id": "en-37", "language": "en", "state": "AWAITING_RESPONSE", "text": "Which city has my package reached?", "intents": ["status"], "day_offset": null, "slots": [null]}
+{"id": "en-38", "language": "en", "state": "AWAITING_RESPONSE", "text": "Do you know a good dentist around here", "intents": ["off_topic"], "day_offset": null, "slots": [null]}
+{"id": "en-39", "language": "en", "state": "AWAITING_RESPONSE", "text": "You people are absolutely pathetic, bunch of clowns", "intents": ["abuse"], "day_offset": null, "slots": [null]}
+{"id": "en-40", "language": "en", "state": "AWAITING_RESPONSE", "text": "Hmm okay so the thing", "intents": ["unclear"], "day_offset": null, "slots": [null]}
+{"id": "hi-01", "language": "hi", "state": "AWAITING_RESPONSE", "text": "मैं शुक्रवार को घर पर रहूँगा, दोपहर के बाद कभी भी भेज दो", "intents": ["reschedule"], "day_offset": 2, "slots": ["afternoon", "evening"]}
+{"id": "hi-02", "language": "hi", "state": "AWAITING_RESPONSE", "text": "कल मत आना, परसों सुबह-सुबह आ जाना", "intents": ["reschedule"], "day_offset": 2, "slots": ["morning"]}
+{"id": "hi-03", "language": "hi", "state": "AWAITING_RESPONSE", "text": "ऑफिस से सात बजे लौटती हूँ, कल उसके बाद भेजिए", "intents": ["reschedule"], "day_offset": 1, "slots": ["evening"]}
+{"id": "hi-04", "language": "hi", "state": "COLLECTING_INFORMATION", "text": "शनिवार ठीक रहेगा", "intents": ["reschedule"], "day_offset": 3, "slots": [null]}
+{"id": "hi-05", "language": "hi", "state": "COLLECTING_INFORMATION", "text": "अंधेरा होने के बाद ही मिल पाऊँगा", "intents": ["reschedule"], "day_offset": null, "slots": ["evening"]}
+{"id": "hi-06", "language": "hi", "state": "AWAITING_RESPONSE", "text": "28 तारीख को करवा दीजिए", "intents": ["reschedule"], "day_offset": 5, "slots": [null]}
+{"id": "hi-07", "language": "hi", "state": "AWAITING_RESPONSE", "text": "शुक्रवार या शनिवार, जो आपको सही लगे", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "hi-08", "language": "hi", "state": "AWAITING_RESPONSE", "text": "कल दिन में बारह बजे के आसपास घर पर मिलूँगा", "intents": ["reschedule"], "day_offset": 1, "slots": ["afternoon"]}
+{"id": "hi-09", "language": "hi", "state": "AWAITING_RESPONSE", "text": "अगले हफ्ते किसी दिन, अभी पक्का नहीं बता सकता", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "hi-10", "language": "hi", "state": "COLLECTING_INFORMATION", "text": "नाश्ते के टाइम पर आ जाओ तो अच्छा रहेगा", "intents": ["reschedule"], "day_offset": null, "slots": ["morning"]}
+{"id": "hi-11", "language": "hi", "state": "AWAITING_RESPONSE", "text": "हमारे घर में किसी ने कुछ नहीं मँगवाया", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "hi-12", "language": "hi", "state": "AWAITING_RESPONSE", "text": "यह पार्सल मेरा नहीं है, मैंने इस साइट से कभी सामान नहीं लिया", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "hi-13", "language": "hi", "state": "AWAITING_RESPONSE", "text": "शायद बेटे ने मँगवाया होगा, उससे पूछकर बताती हूँ", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "hi-14", "language": "hi", "state": "AWAITING_RESPONSE", "text": "याद नहीं आ रहा कि मैंने यह लिया था या नहीं", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "hi-15", "language": "hi", "state": "AWAITING_RESPONSE", "text": "कोई मेरे नाम और नंबर से फर्जी पार्सल भेज रहा है", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "hi-16", "language": "hi", "state": "AWAITING_RESPONSE", "text": "यह ठगी का नया तरीका है, मैं पुलिस में शिकायत करूँगा", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "hi-17", "language": "hi", "state": "AWAITING_RESPONSE", "text": "मैंने यही चीज़ बाज़ार से खरीद ली है, अब ज़रूरत नहीं", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "hi-18", "language": "hi", "state": "AWAITING_RESPONSE", "text": "बहुत देर कर दी आपने, अब वापस ले जाइए", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "hi-19", "language": "hi", "state": "AWAITING_RESPONSE", "text": "मन बदल गया है, इसे विक्रेता को लौटा दीजिए", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "hi-20", "language": "hi", "state": "AWAITING_RESPONSE", "text": "मुझे किसी असली इंसान से बात करवाइए", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "hi-21", "language": "hi", "state": "AWAITING_RESPONSE", "text": "कोई नंबर दीजिए जिस पर फोन कर सकूँ, लिखना मुश्किल है", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "hi-22", "language": "hi", "state": "AWAITING_RESPONSE", "text": "सामान तो आज सुबह ही मिल गया, पड़ोसी ने ले लिया था", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "hi-23", "language": "hi", "state": "AWAITING_RESPONSE", "text": "डिब्बा मेरे सामने रखा है, फिर मैसेज क्यों कर रहे हो", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "hi-24", "language": "hi", "state": "AWAITING_RESPONSE", "text": "पैसे तो ऑर्डर करते समय ही कट गए थे", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "hi-25", "language": "hi", "state": "AWAITING_RESPONSE", "text": "मैं पहले ही भुगतान कर चुका हूँ, नकद क्यों माँग रहे हैं", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "hi-26", "language": "hi", "state": "AWAITING_RESPONSE", "text": "सौ रुपये कम कर दो तो ले लूँगा", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "hi-27", "language": "hi", "state": "AWAITING_RESPONSE", "text": "इतनी देरी के बदले मुझे क्या मिलेगा", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "hi-28", "language": "hi", "state": "AWAITING_RESPONSE", "text": "घर पर नकद नहीं रखती, क्या लिंक से पैसे दे सकती हूँ", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "hi-29", "language": "hi", "state": "AWAITING_RESPONSE", "text": "डिलीवरी से पहले ही फोनपे कर दूँ क्या", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "hi-30", "language": "hi", "state": "AWAITING_RESPONSE", "text": "मैं पिछले महीने नए मकान में आ गया हूँ, इसलिए आपका आदमी पहुँच नहीं पाया", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "hi-31", "language": "hi", "state": "COLLECTING_INFORMATION", "text": "बिल्डिंग का नाम गलत लिखा है, मैं सही बताता हूँ", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "hi-32", "language": "hi", "state": "AWAITING_CONFIRMATION", "text": "बिलकुल, कर दीजिए", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "hi-33", "language": "hi", "state": "AWAITING_CONFIRMATION", "text": "जी यही ठीक है", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "hi-34", "language": "hi", "state": "AWAITING_CONFIRMATION", "text": "नहीं, आपने गलत समझ लिया", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "hi-35", "language": "hi", "state": "AWAITING_CONFIRMATION", "text": "मैंने यह तो नहीं कहा था", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "hi-36", "language": "hi", "state": "AWAITING_RESPONSE", "text": "इसे रद्द मत करना, मुझे यह सामान चाहिए", "intents": ["wants_order"], "day_offset": null, "slots": [null]}
+{"id": "hi-37", "language": "hi", "state": "AWAITING_RESPONSE", "text": "मेरा सामान अभी किस शहर में है", "intents": ["status"], "day_offset": null, "slots": [null]}
+{"id": "hi-38", "language": "hi", "state": "AWAITING_RESPONSE", "text": "आज मैच कौन जीता", "intents": ["off_topic"], "day_offset": null, "slots": [null]}
+{"id": "hi-39", "language": "hi", "state": "AWAITING_RESPONSE", "text": "निकम्मे लोग हो तुम सब, एकदम घटिया", "intents": ["abuse"], "day_offset": null, "slots": [null]}
+{"id": "hi-40", "language": "hi", "state": "AWAITING_RESPONSE", "text": "अच्छा वो बात ये थी कि", "intents": ["unclear"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-01", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "friday ko chhutti hai meri, lunch ke baad bhej dena", "intents": ["reschedule"], "day_offset": 2, "slots": ["afternoon"]}
+{"id": "hinglish-02", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "kal mat aana yaar, parso subah subah aa jao", "intents": ["reschedule"], "day_offset": 2, "slots": ["morning"]}
+{"id": "hinglish-03", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "office se 7 baje aata hu, kal uske baad hi milunga", "intents": ["reschedule"], "day_offset": 1, "slots": ["evening"]}
+{"id": "hinglish-04", "language": "hinglish", "state": "COLLECTING_INFORMATION", "text": "saturday theek rahega", "intents": ["reschedule"], "day_offset": 3, "slots": [null]}
+{"id": "hinglish-05", "language": "hinglish", "state": "COLLECTING_INFORMATION", "text": "andhera hone ke baad hi ghar pe milungi", "intents": ["reschedule"], "day_offset": null, "slots": ["evening"]}
+{"id": "hinglish-06", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "28 tareekh ko karwa do", "intents": ["reschedule"], "day_offset": 5, "slots": [null]}
+{"id": "hinglish-07", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "friday ya saturday, jo aapko sahi lage", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-08", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "kal din me 12 baje ke aas paas ghar pe hu", "intents": ["reschedule"], "day_offset": 1, "slots": ["afternoon"]}
+{"id": "hinglish-09", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "agle hafte kisi din, abhi pakka nahi bol sakta", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-10", "language": "hinglish", "state": "COLLECTING_INFORMATION", "text": "breakfast time pe aa jao to best hai", "intents": ["reschedule"], "day_offset": null, "slots": ["morning"]}
+{"id": "hinglish-11", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "ghar me kisi ne kuch nahi mangwaya bhai", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-12", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "ye parcel mera nahi hai, is site se kabhi kuch liya hi nahi", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-13", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "shayad bhai ne mangwaya hoga, usse puch ke batati hu", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-14", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "yaad nahi aa raha maine liya tha ya nahi", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-15", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "koi mere naam aur number se farzi parcel bhej raha hai", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-16", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "ye thagi ka naya tareeka hai, cyber cell me report karunga", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-17", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "same cheez market se le li maine, ab zarurat nahi", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-18", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "bahut late kar diya aapne, ab wapas le jao", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-19", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "mood change ho gaya, seller ko return kar do", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-20", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "bot se nahi, kisi asli insaan se baat karao", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-21", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "koi number do jispe call kar saku, type karna mushkil hai", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-22", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "wo to aaj subah hi mil gaya, padosi ne le liya tha", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-23", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "dabba mere saamne rakha hai, phir msg kyu kar rahe ho", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-24", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "paise to order karte time hi kat gaye the", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-25", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "card se pay kar chuka hu pehle hi, cash kyu maang rahe", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-26", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "sau rupaye kam karo to le lunga", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-27", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "itni deri ke badle mujhe kya milega", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-28", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "ghar pe cash nahi rakhta, koi link hai jisse pay kar du", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-29", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "aane se pehle hi phonepe kar du kya", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-30", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "pichle mahine naye ghar me shift ho gaya, isliye aapka banda pahuch nahi paya", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-31", "language": "hinglish", "state": "COLLECTING_INFORMATION", "text": "building ka naam galat likha hai, sahi batata hu", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-32", "language": "hinglish", "state": "AWAITING_CONFIRMATION", "text": "bilkul, kar do", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-33", "language": "hinglish", "state": "AWAITING_CONFIRMATION", "text": "haan yahi sahi rahega", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-34", "language": "hinglish", "state": "AWAITING_CONFIRMATION", "text": "nahi yaar, galat samajh liya aapne", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-35", "language": "hinglish", "state": "AWAITING_CONFIRMATION", "text": "maine ye to nahi bola tha", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-36", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "cancel mat karna, mujhe ye saaman chahiye", "intents": ["wants_order"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-37", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "mera parcel abhi kis city me hai", "intents": ["status"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-38", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "aaj ka match kaun jeeta", "intents": ["off_topic"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-39", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "nikamme log ho tum sab, ekdum ghatiya", "intents": ["abuse"], "day_offset": null, "slots": [null]}
+{"id": "hinglish-40", "language": "hinglish", "state": "AWAITING_RESPONSE", "text": "accha wo baat ye thi ki", "intents": ["unclear"], "day_offset": null, "slots": [null]}
+{"id": "ta-01", "language": "ta", "state": "AWAITING_RESPONSE", "text": "வெள்ளிக்கிழமை எனக்கு விடுமுறை, மதிய உணவுக்குப் பிறகு அனுப்புங்கள்", "intents": ["reschedule"], "day_offset": 2, "slots": ["afternoon"]}
+{"id": "ta-02", "language": "ta", "state": "AWAITING_RESPONSE", "text": "நாளைக்கு வராதீங்க, நாளை மறுநாள் காலையில் வாங்க", "intents": ["reschedule"], "day_offset": 2, "slots": ["morning"]}
+{"id": "ta-03", "language": "ta", "state": "AWAITING_RESPONSE", "text": "ஆபீஸிலிருந்து ஏழு மணிக்குத்தான் வருவேன், நாளை அதுக்கு அப்புறம் வாங்க", "intents": ["reschedule"], "day_offset": 1, "slots": ["evening"]}
+{"id": "ta-04", "language": "ta", "state": "COLLECTING_INFORMATION", "text": "சனிக்கிழமை சரியாக இருக்கும்", "intents": ["reschedule"], "day_offset": 3, "slots": [null]}
+{"id": "ta-05", "language": "ta", "state": "COLLECTING_INFORMATION", "text": "இருட்டின பிறகுதான் வீட்டில் இருப்பேன்", "intents": ["reschedule"], "day_offset": null, "slots": ["evening"]}
+{"id": "ta-06", "language": "ta", "state": "AWAITING_RESPONSE", "text": "28ஆம் தேதி கொண்டு வாங்க", "intents": ["reschedule"], "day_offset": 5, "slots": [null]}
+{"id": "ta-07", "language": "ta", "state": "AWAITING_RESPONSE", "text": "வெள்ளி அல்லது சனி, உங்களுக்கு எது வசதியோ", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "ta-08", "language": "ta", "state": "AWAITING_RESPONSE", "text": "அடுத்த வாரம் ஏதாவது ஒரு நாள், இப்போ உறுதியா சொல்ல முடியாது", "intents": ["reschedule"], "day_offset": null, "slots": [null]}
+{"id": "ta-09", "language": "ta", "state": "AWAITING_RESPONSE", "text": "naalaiku sayangalam 6 maniku mela vaanga", "intents": ["reschedule"], "day_offset": 1, "slots": ["evening"]}
+{"id": "ta-10", "language": "ta", "state": "AWAITING_RESPONSE", "text": "velli kizhamai kaalaila veetla iruppen", "intents": ["reschedule"], "day_offset": 2, "slots": ["morning"]}
+{"id": "ta-11", "language": "ta", "state": "AWAITING_RESPONSE", "text": "எங்கள் வீட்டில் யாரும் எதுவும் வாங்கவில்லை", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "ta-12", "language": "ta", "state": "AWAITING_RESPONSE", "text": "இந்தப் பார்சல் என்னுடையது இல்லை, இந்தத் தளத்தில் நான் எதுவும் வாங்கியதே இல்லை", "intents": ["not_ordered"], "day_offset": null, "slots": [null]}
+{"id": "ta-13", "language": "ta", "state": "AWAITING_RESPONSE", "text": "என் தம்பி வாங்கியிருக்கலாம், அவனிடம் கேட்டுச் சொல்கிறேன்", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "ta-14", "language": "ta", "state": "AWAITING_RESPONSE", "text": "நான் வாங்கினேனா இல்லையா என்று ஞாபகம் இல்லை", "intents": ["unsure_order"], "day_offset": null, "slots": [null]}
+{"id": "ta-15", "language": "ta", "state": "AWAITING_RESPONSE", "text": "யாரோ என் பெயரையும் நம்பரையும் வைத்து போலி பார்சல் அனுப்புகிறார்கள்", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "ta-16", "language": "ta", "state": "AWAITING_RESPONSE", "text": "இது ஒரு ஏமாற்று வேலை, சைபர் கிரைமில் புகார் கொடுப்பேன்", "intents": ["fraud"], "day_offset": null, "slots": [null]}
+{"id": "ta-17", "language": "ta", "state": "AWAITING_RESPONSE", "text": "இதே பொருளை கடையில் வாங்கிவிட்டேன், இனி தேவையில்லை", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "ta-18", "language": "ta", "state": "AWAITING_RESPONSE", "text": "ரொம்ப லேட் பண்ணிட்டீங்க, திருப்பி எடுத்துட்டு போங்க", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "ta-19", "language": "ta", "state": "AWAITING_RESPONSE", "text": "மனசு மாறிடுச்சு, விற்பனையாளருக்கே திருப்பி அனுப்பிடுங்க", "intents": ["refuse"], "day_offset": null, "slots": [null]}
+{"id": "ta-20", "language": "ta", "state": "AWAITING_RESPONSE", "text": "ஒரு உண்மையான மனிதரிடம் பேச வேண்டும்", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "ta-21", "language": "ta", "state": "AWAITING_RESPONSE", "text": "போன் பண்ண ஒரு நம்பர் கொடுங்க, டைப் பண்ண கஷ்டமா இருக்கு", "intents": ["human"], "day_offset": null, "slots": [null]}
+{"id": "ta-22", "language": "ta", "state": "AWAITING_RESPONSE", "text": "பார்சல் இன்று காலையே கிடைத்துவிட்டது, பக்கத்து வீட்டுக்காரர் வாங்கி வைத்திருந்தார்", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "ta-23", "language": "ta", "state": "AWAITING_RESPONSE", "text": "பெட்டி என் முன்னாடிதான் இருக்கு, அப்புறம் ஏன் மெசேஜ் பண்றீங்க", "intents": ["already_received"], "day_offset": null, "slots": [null]}
+{"id": "ta-24", "language": "ta", "state": "AWAITING_RESPONSE", "text": "ஆர்டர் செய்யும்போதே பணம் எடுத்துவிட்டார்கள்", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "ta-25", "language": "ta", "state": "AWAITING_RESPONSE", "text": "நான் ஏற்கனவே கார்டில் கட்டிவிட்டேன், ஏன் பணம் கேட்கிறீர்கள்", "intents": ["already_paid"], "day_offset": null, "slots": [null]}
+{"id": "ta-26", "language": "ta", "state": "AWAITING_RESPONSE", "text": "நூறு ரூபாய் குறைத்தால் வாங்கிக்கொள்கிறேன்", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "ta-27", "language": "ta", "state": "AWAITING_RESPONSE", "text": "இவ்வளவு தாமதத்துக்கு எனக்கு என்ன தருவீர்கள்", "intents": ["discount"], "day_offset": null, "slots": [null]}
+{"id": "ta-28", "language": "ta", "state": "AWAITING_RESPONSE", "text": "வீட்டில் பணமாக வைத்திருப்பதில்லை, லிங்க் மூலம் கட்டலாமா", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "ta-29", "language": "ta", "state": "AWAITING_RESPONSE", "text": "varathuku munnadiye gpay panniralama", "intents": ["prepaid"], "day_offset": null, "slots": [null]}
+{"id": "ta-30", "language": "ta", "state": "AWAITING_RESPONSE", "text": "போன மாதம் புது வீட்டுக்கு மாறிவிட்டேன், அதனால்தான் உங்கள் ஆள் கண்டுபிடிக்க முடியவில்லை", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "ta-31", "language": "ta", "state": "COLLECTING_INFORMATION", "text": "கட்டிடத்தின் பெயர் தப்பா இருக்கு, சரியானதைச் சொல்றேன்", "intents": ["address"], "day_offset": null, "slots": [null]}
+{"id": "ta-32", "language": "ta", "state": "AWAITING_CONFIRMATION", "text": "கண்டிப்பா, அப்படியே பண்ணுங்க", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "ta-33", "language": "ta", "state": "AWAITING_CONFIRMATION", "text": "ஆமாங்க, அதேதான்", "intents": ["confirm"], "day_offset": null, "slots": [null]}
+{"id": "ta-34", "language": "ta", "state": "AWAITING_CONFIRMATION", "text": "இல்லைங்க, நீங்க தப்பா புரிஞ்சுக்கிட்டீங்க", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "ta-35", "language": "ta", "state": "AWAITING_CONFIRMATION", "text": "நான் அப்படிச் சொல்லவில்லையே", "intents": ["deny"], "day_offset": null, "slots": [null]}
+{"id": "ta-36", "language": "ta", "state": "AWAITING_RESPONSE", "text": "கேன்சல் பண்ணிடாதீங்க, எனக்கு அந்தப் பொருள் வேணும்", "intents": ["wants_order"], "day_offset": null, "slots": [null]}
+{"id": "ta-37", "language": "ta", "state": "AWAITING_RESPONSE", "text": "என் பார்சல் இப்போ எந்த ஊரில் இருக்கிறது", "intents": ["status"], "day_offset": null, "slots": [null]}
+{"id": "ta-38", "language": "ta", "state": "AWAITING_RESPONSE", "text": "இன்றைக்கு மேட்ச் யார் ஜெயித்தார்கள்", "intents": ["off_topic"], "day_offset": null, "slots": [null]}
+{"id": "ta-39", "language": "ta", "state": "AWAITING_RESPONSE", "text": "எல்லாரும் உதவாக்கரைகள், படு மோசம்", "intents": ["abuse"], "day_offset": null, "slots": [null]}
+{"id": "ta-40", "language": "ta", "state": "AWAITING_RESPONSE", "text": "அது வந்து என்னன்னா", "intents": ["unclear"], "day_offset": null, "slots": [null]}

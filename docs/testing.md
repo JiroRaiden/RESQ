@@ -10,6 +10,10 @@ RESQ_LIVE_TMS=1 pytest -n 4 -m live  # real sandbox, about 90 seconds
 
 Live tests create their own free sandbox tenants. They need no key.
 
+## LLM provider work (23 Dec 2026)
+
+The offline suite now has **1,020 tests, all passing**. The new ones cover each provider's request and response format, one conversation held through all three providers with settings as the only change, and the comparison script. Providers were simulated from their documentation: **no real model has been called**. See [llm-comparison.md](llm-comparison.md).
+
 ## Phase 7 results (23 Dec 2026)
 
 | Check | Result |

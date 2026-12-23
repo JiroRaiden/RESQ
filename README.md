@@ -59,7 +59,8 @@ One Python process and one SQLite file. **Run one instance only.** The TMS limit
 |---|---|
 | `app/main.py` | Web application, evaluation endpoints, background jobs |
 | `app/agent.py` | Conversation states, confirmation, handoff |
-| `app/nlu.py`, `app/text.py`, `app/llm.py` | Understanding: rules first, optional LLM |
+| `app/nlu.py`, `app/text.py` | Understanding by rules |
+| `app/llm.py`, `app/llm_providers.py` | Optional LLM: Gemini, Anthropic or an OpenAI-compatible host |
 | `app/replies.py` | Every customer message, in four languages |
 | `app/tms_client.py` | All TMS traffic: limiter, retries, pagination, cache |
 | `app/operations.py` | Duplicate-safe writes: journal, reconciliation, escalation |
@@ -80,7 +81,7 @@ All settings are optional for local use. Copy [.env.example](.env.example) to `.
 | `RESQ_SECRET_KEY` | empty | Encrypts personal data. When empty, a key file is created beside the database |
 | `RESQ_DB_PATH` | `resq.db` | Must be on a disk that survives restarts |
 | `RESQ_TMS_API_KEY` | empty | Your TMS account. Also turns on polling for new failed deliveries |
-| `RESQ_LLM_BASE_URL`, `_MODEL`, `_API_KEY` | empty | Any OpenAI-compatible provider. Without them RESQ uses rules only |
+| `RESQ_LLM_PROVIDER`, `_MODEL`, `_API_KEY` | no model | `gemini`, `anthropic` or `openai-compatible` (which also needs `_BASE_URL`). Without a model and key RESQ uses rules only |
 | `RESQ_BRANDS_FILE` | empty | JSON list of brand rules. The pilot pack supplies none, so its ten brands allow every action |
 
 ## Docker
@@ -119,6 +120,7 @@ The second call answers only after any TMS write has been confirmed, reconciled 
 pytest -n 4 -m "not live"          # offline, about 15 seconds
 RESQ_LIVE_TMS=1 pytest -n 4 -m live   # real sandbox, about 90 seconds
 python -m eval.run_eval            # 300 pilot conversations
+python -m eval.compare_llms        # compare LLM providers; needs their keys
 python3 deploy/check.py https://your.domain   # a running deployment, against the real TMS
 ```
 
@@ -126,4 +128,4 @@ On wording RESQ had not seen, 157 of 181 conversations (87%) ended correctly at 
 
 ## Documents
 
-[Discovery](docs/discovery.md) · [Architecture](docs/architecture.md) · [Assessment of the pilot pack and TMS](docs/assessment.md) · [Evaluation](docs/evaluation.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) · [Walkthrough notes](docs/walkthrough_notes.md) · [Implementation status](docs/implementation-status.md)
+[Discovery](docs/discovery.md) · [Architecture](docs/architecture.md) · [Assessment of the pilot pack and TMS](docs/assessment.md) · [Evaluation](docs/evaluation.md) · [Choosing an LLM](docs/llm-comparison.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) · [Walkthrough notes](docs/walkthrough_notes.md) · [Implementation status](docs/implementation-status.md)

@@ -1,0 +1,78 @@
+# Choosing an LLM provider
+
+**Status, 23 Dec 2026: no provider has been chosen, and no real model has been called.** The comparison is built and tested with simulated providers. It needs a Gemini key and a Claude key to run.
+
+## What the rules alone achieve
+
+The comparison uses 160 new messages, 40 in each language, that RESQ's rules had not seen. They are deliberately colloquial. Measured with `--dry-run`:
+
+| | Understood completely by the rules |
+|---|---|
+| All | 88 of 160 (55%) |
+| English | 19 of 40 |
+| Hindi | 26 of 40 |
+| Hinglish | 26 of 40 |
+| Tamil | 17 of 40 |
+
+On 46 messages the rules found nothing, so RESQ would ask the LLM. On the other 26 they read something incomplete or wrong, for example "nahi" as a no. RESQ does not ask the LLM about those today.
+
+This is lower than the 78 to 93% in [evaluation.md](evaluation.md), because it counts single messages. Whole conversations give the customer a second chance, and nothing is booked without a yes.
+
+## How to run it
+
+```bash
+# in .env, which git ignores
+GEMINI_API_KEY=...
+ANTHROPIC_API_KEY=...
+
+python -m eval.compare_llms
+```
+
+It sends 192 short, invented messages to each model and takes a few minutes. Results go to `eval/results/`, without keys. Run it from the place where RESQ will be hosted if you can, because latency depends on distance.
+
+Use a paid Gemini key. Google may use free-tier content to improve its products, which is unsuitable for customer messages, and free limits may slow the test.
+
+## Models
+
+| Model | Setting | USD per million tokens, input / output |
+|---|---|---|
+| `gemini-3.8-flash`, the first candidate | thinking low | 0.75 / 3.75 until 31 Dec 2026, then **1.50 / 7.50** |
+| `gemini-3.5-flash-lite` | thinking low | 0.30 / 2.50 |
+| `claude-haiku-5-5` | effort low | 0.10 / 0.50 |
+| `claude-sonnet-5-6` | effort low | 2.00 / 10.00 |
+
+Prices were checked on 23 Dec 2026: [Gemini](https://ai.google.dev/gemini-api/docs/pricing), [Claude](https://platform.claude.com/docs/en/about-claude/pricing). ₹92.38 to the dollar. Edit `eval/llm_models.json` to change models or prices. Thinking is billed as output by both.
+
+## What is measured
+
+| Asked for | How |
+|---|---|
+| Intent accuracy | One of 18 labels, compared with the expected one |
+| Extraction accuracy | Date and slot, both right. A date the customer did not give counts as invented |
+| Hindi, Hinglish and Tamil | Intent, date and slot all right, for each language |
+| Correct and natural replies | A program finds the wrong script, a missing date, promises and excess length. Native speakers rate naturalness on a sheet that does not name the author |
+| Invalid structured output | Answers that are cut off, declined, or fail RESQ's own check. No second try |
+| Latency | Median and slowest 5%, with all models running at the same time |
+| Cost per 1,000 conversations | Measured tokens × price × 1.66 customer messages, the pilot pack's average. Shown for the LLM reading every message, and for RESQ's current use |
+
+Addresses, landmarks and pincodes are not in the comparison. They are masked before anything reaches an LLM, so the rules extract them whichever provider is used.
+
+RESQ sends customers reviewed templates, never text from an LLM. Reply writing is measured for information, with today's templates on the same sheet, and does not decide the choice.
+
+## How the choice is made
+
+Fixed before any model was called:
+
+1. Rule out a model if more than 1% of its answers are missing or invalid, if its slowest 5% exceed RESQ's 6-second limit, or if it does not reliably improve on the rules alone.
+2. Take the model that understands the most messages.
+3. Any other model whose result could differ from it by chance (exact McNemar test on the same messages, 5%) counts as equally good. Choose the cheapest of these, at the price that will apply from 1 January 2027.
+
+## Limits
+
+- **Claude wrote the messages and the expected answers, and Claude is one of the candidates.** This may favour it. Before the final decision, have native speakers check `eval/llm_heldout.jsonl`, or run `--data` with real messages.
+- 160 messages separate large differences, not small ones: 40 per language is a rough guide.
+- The messages must not be used to improve the prompt or the rules, or they stop being a fair test.
+
+## Switching provider
+
+Settings only: `RESQ_LLM_PROVIDER` (`gemini`, `anthropic` or `openai-compatible`), `RESQ_LLM_MODEL`, `RESQ_LLM_API_KEY`. Provider formats live in `app/llm_providers.py`. The same conversation is tested with all three; the state machine, brand rules, date rules and confirmation do not know which one is in use.

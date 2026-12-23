@@ -36,10 +36,13 @@ class Settings(BaseSettings):
     # The TMS has no cancel call: a second date is recorded as a second booking.
     allow_rebooking: bool = False
 
-    # Any OpenAI-compatible chat endpoint. Without all three, RESQ uses rules only.
+    # Without a model and a key, RESQ uses rules only. The base URL is needed for
+    # openai-compatible and optional for the other two.
+    llm_provider: Literal["openai-compatible", "gemini", "anthropic"] = "openai-compatible"
     llm_base_url: str = ""
     llm_model: str = ""
     llm_api_key: str = Field("", repr=False)
+    llm_effort: Literal["low", "medium", "high"] = "low"  # how much the model thinks; gemini and anthropic
     llm_timeout_s: float = Field(6.0, gt=0)
     llm_inr_per_million_input: float = Field(0.0, ge=0)
     llm_inr_per_million_output: float = Field(0.0, ge=0)
@@ -74,7 +77,8 @@ class Settings(BaseSettings):
 
     @property
     def llm_enabled(self) -> bool:
-        return bool(self.llm_base_url and self.llm_model and self.llm_api_key)
+        has_address = self.llm_base_url or self.llm_provider != "openai-compatible"
+        return bool(has_address and self.llm_model and self.llm_api_key)
 
 
 Permission = Literal["reattempt", "address", "payment-mode", "rto"]

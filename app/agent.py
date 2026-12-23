@@ -13,7 +13,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 from weakref import WeakValueDictionary
 
@@ -28,6 +28,7 @@ from app.operations import (BOOKING_WINDOW_DAYS, IST, SUNDAY, Action, OperationR
                             OperationService, Outcome, booking_date_error)
 from app.pincode import PILOT_PREFIXES, Answer, check_pincode
 from app.tenants import TMSGateway
+from app.voice_fallback import VoiceFallback
 from app.text import clean
 
 log = logging.getLogger("resq.agent")
@@ -57,6 +58,7 @@ class ConvState(StrEnum):
 
 S = ConvState
 _TALKING = {S.COLLECTING, S.VALIDATING, S.CONFIRMING, S.HUMAN, S.OPTED_OUT, S.CLOSED}
+_WAITING = {S.AWAITING_RESPONSE, S.COLLECTING, S.CONFIRMING}  # the customer owes a reply
 TRANSITIONS: dict[ConvState, set[ConvState]] = {
     S.INITIATED: {S.CONTACTED, S.OPTED_OUT, S.HUMAN},
     S.CONTACTED: {S.AWAITING_RESPONSE},
@@ -70,7 +72,7 @@ TRANSITIONS: dict[ConvState, set[ConvState]] = {
     S.RESOLVED: _TALKING | {S.ACTION_PENDING},
     S.RESCHEDULED: _TALKING,
     S.RTO_CONFIRMED: {S.HUMAN, S.OPTED_OUT, S.CLOSED},
-    S.HUMAN: {S.AWAITING_RESPONSE, S.OPTED_OUT, S.CLOSED},
+    S.HUMAN: {S.AWAITING_RESPONSE, S.RESCHEDULED, S.RTO_CONFIRMED, S.OPTED_OUT, S.CLOSED},
     S.CLOSED: {S.COLLECTING, S.VALIDATING, S.CONFIRMING, S.HUMAN, S.OPTED_OUT},
     S.OPTED_OUT: set(),
 }
@@ -78,6 +80,14 @@ TRANSITIONS: dict[ConvState, set[ConvState]] = {
 
 class InvalidTransition(Exception):
     pass
+
+
+class Conflict(Exception):
+    """An operator asked for something the conversation does not allow now."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
 
 
 class NotFound(Exception):
@@ -114,6 +124,8 @@ class Conversation:
         self.id, self.tenant_id, self.awb = row["id"], row["tenant_id"], row["awb"]
         self.state = S(row["state"])
         self.language, self.owner, self.version = row["language"], row["owner"], row["version"]
+        self.reminder_sent, self.deadline_at = row["reminder_sent"], row["deadline_at"]
+        self.honour_opt_out = bool(row["honour_opt_out"])
         self.shipment, self.memory, self.brand, self.vault = shipment, memory, brand, vault
 
     def move(self, state: ConvState) -> None:
@@ -126,10 +138,12 @@ class Conversation:
 
 class Agent:
     def __init__(self, db: Database, cipher: Cipher, gateway: TMSGateway, operations: OperationService,
-                 ingestor: Ingestor, settings: Settings, brands: BrandDirectory, llm: LanguageModel, *,
+                 ingestor: Ingestor, settings: Settings, brands: BrandDirectory, llm: LanguageModel,
+                 voice: VoiceFallback, *,
                  now: Callable[[], datetime] = lambda: datetime.now(IST)):
         self._db, self._cipher, self._gateway, self._ops = db, cipher, gateway, operations
         self._ingestor, self._settings, self._brands, self._llm = ingestor, settings, brands, llm
+        self._voice = voice
         self._now = now
         self._locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         self._running: set[asyncio.Task] = set()
@@ -180,9 +194,8 @@ class Agent:
             if shipment is None:
                 raise NotFound("shipment")
             tms = await client.get_shipment(awb, fresh=True)
-            silent = tms.get("opted_out") is True or (respect_opt_out and self._db.one(
-                "SELECT 1 FROM opt_outs WHERE tenant_id=? AND phone_tag=?",
-                (tenant_id, self._phone_tag(tenant_id, awb))) is not None)
+            silent = tms.get("opted_out") is True or (
+                respect_opt_out and self._customer_opted_out(tenant_id, awb))
 
             brand = self._brands.get(shipment["brand"])
             language = shipment["preferred_language"]
@@ -193,9 +206,9 @@ class Agent:
             conversation_id = uuid.uuid4().hex
             now = utcnow()
             with self._db.transaction() as tx:
-                tx.execute("INSERT INTO conversations (id, tenant_id, awb, state, language, slots_enc, created_at, updated_at)"
-                           " VALUES (?,?,?,?,?,?,?,?)",
-                           (conversation_id, tenant_id, awb, S.INITIATED, language, self._cipher.seal(vars(Memory())), now, now))
+                tx.execute("INSERT INTO conversations (id, tenant_id, awb, state, language, slots_enc, honour_opt_out,"
+                           " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                           (conversation_id, tenant_id, awb, S.INITIATED, language, self._cipher.seal(vars(Memory())), respect_opt_out, now, now))
             conv = self._load(conversation_id)
             if silent:
                 conv.move(S.OPTED_OUT)
@@ -225,7 +238,9 @@ class Agent:
             if conv.state is S.OPTED_OUT:
                 return []
             if understood.has(Intent.STOP):  # before the LLM, and also while a person owns the chat
-                return await self._opt_out(conv, understood, inbound)
+                if understood.language in conv.brand.languages:
+                    conv.language = understood.language
+                return await self._opt_out(conv, inbound)
             if conv.owner:
                 return []
             if understood.language in conv.brand.languages:
@@ -242,9 +257,7 @@ class Agent:
             self._save(conv, [merged], reply_to=inbound)
             return [merged[0]]
 
-    async def _opt_out(self, conv, understood, inbound) -> list[str]:
-        if understood.language in conv.brand.languages:
-            conv.language = understood.language
+    async def _opt_out(self, conv, inbound=None) -> list[str]:
         conv.move(S.OPTED_OUT)
         conv.memory.pending = []
         conv.owner = None
@@ -256,6 +269,181 @@ class Agent:
         self._save(conv, [reply], reply_to=inbound, events=[("OPTED_OUT", {})])
         await self._ops.execute(conv.tenant_id, conv.awb, Action.OPT_OUT, conversation_id=conv.id)
         return [reply[0]]
+
+    # Silence: one reminder, an optional call, then a person
+
+    async def follow_up(self, *, only: str | None = None) -> int:
+        """Act on conversations whose waiting time is over. `only` ends one wait early."""
+        due = [only] if only else [r["id"] for r in self._db.all(
+            "SELECT id FROM conversations WHERE deadline_at<=? ORDER BY deadline_at LIMIT 200", (self._stamp(),))]
+        acted = 0
+        for conversation_id in due:
+            try:
+                acted += await self._protect(self._follow_up(conversation_id, skip_wait=only is not None))
+            except NotFound:
+                raise
+            except Exception as exc:  # one conversation must not stop the others
+                log.error("follow-up failed conversation=%s error=%s", conversation_id, type(exc).__name__)
+        return acted
+
+    async def _follow_up(self, conversation_id, skip_wait) -> bool:
+        async with self._lock(conversation_id):
+            conv = self._load(conversation_id)  # the customer may have replied since the search
+            if conv.deadline_at is None or (conv.deadline_at > self._stamp() and not skip_wait):
+                return False
+            if conv.honour_opt_out and self._customer_opted_out(conv.tenant_id, conv.awb):
+                conv.move(S.OPTED_OUT)  # they said STOP about another parcel
+                self._save(conv, events=[("OPTED_OUT", {"via": "another_shipment"})])
+                return True
+            first, last = self._settings.contact_hours
+            may_contact = skip_wait or first <= self._now().hour < last
+            if not conv.reminder_sent:
+                if not may_contact:
+                    return False
+                conv.reminder_sent = 1
+                self._save(conv, [self._say(conv, "reminder")], events=[("REMINDER_SENT", {"language": conv.language})])
+                return True
+            called = self._db.one("SELECT 1 FROM voice_calls WHERE conversation_id=?", (conv.id,))
+            if self._voice.enabled and conv.brand.voice_fallback and not called:
+                if not may_contact:
+                    return False
+                if await self._call(conv):
+                    return True
+            conv.memory.pending, conv.memory.pending_kind = [], None
+            conv.move(S.HUMAN)
+            self._save(conv, events=[("NEEDS_HUMAN", {"code": "NO_REPLY"})])
+            return True
+
+    async def _call(self, conv) -> bool:
+        call_id = uuid.uuid4().hex
+        with self._db.transaction() as tx:
+            tx.execute("INSERT INTO voice_calls (id, conversation_id, provider, simulated, status, created_at)"
+                       " VALUES (?,?,?,?,'REQUESTED',?)",
+                       (call_id, conv.id, self._voice.provider, self._voice.simulated, utcnow()))
+        phone = self._secret(conv.tenant_id, conv.awb, "[PHONE]")
+        result = await self._voice.call(call_id, phone, self.call_script(conv), conv.language)
+        with self._db.transaction() as tx:
+            tx.execute("UPDATE voice_calls SET status=?, provider_ref=? WHERE id=?", (result.status, result.reference, call_id))
+            if result.status != "FAILED":
+                add_event(tx, conv.tenant_id, conv.awb, "VOICE_FALLBACK_TRIGGERED", actor="agent", conversation_id=conv.id,
+                          simulated=self._voice.simulated, provider=self._voice.provider, state=result.status)
+        if result.status == "FAILED":
+            return False
+        self._save(conv)  # starts the last wait
+        return True
+
+    def call_script(self, conv) -> str:
+        script = self._say(conv, "call")[0]
+        return f"{script} {self._say(conv, 'call_keys')[0]}" if self._voice.takes_keys else script
+
+    async def call_answered(self, call_id: str, digit: str) -> None:
+        return await self._protect(self._call_answered(call_id, digit))
+
+    async def _call_answered(self, call_id, digit) -> None:
+        call = self._db.one("SELECT * FROM voice_calls WHERE id=?", (call_id,))
+        if call is None:
+            raise NotFound("call")
+        async with self._lock(call["conversation_id"]):
+            conv = self._load(call["conversation_id"])
+            with self._db.transaction() as tx:
+                first = tx.execute("UPDATE voice_calls SET digit=? WHERE id=? AND digit IS NULL", (digit, call_id)).rowcount
+                if first:
+                    add_event(tx, conv.tenant_id, conv.awb, "VOICE_ANSWERED", actor="customer", conversation_id=conv.id,
+                              digit=digit, simulated=bool(call["simulated"]))
+            if not first or conv.state is S.OPTED_OUT:
+                return
+            if digit == "9":
+                await self._opt_out(conv)
+            elif digit == "1" and not conv.owner and conv.state in _WAITING:
+                self._handoff(conv, "ASKED_ON_CALL")
+                self._save(conv)
+
+    # People: only the owner may write, and the agent is silent while there is one
+
+    async def take_over(self, conversation_id: str, operator: str, *, replace_owner: bool = False) -> None:
+        """Pause automation. Waits for a reply or TMS write that is already under way."""
+        await self._protect(self._take_over(conversation_id, operator, replace_owner))
+
+    async def _take_over(self, conversation_id, operator, replace_owner) -> None:
+        async with self._lock(conversation_id):
+            conv = self._load(conversation_id)
+            if conv.state is S.OPTED_OUT:
+                raise Conflict("OPTED_OUT")
+            if conv.owner == operator:
+                return
+            if conv.owner and not replace_owner:
+                raise Conflict("OWNED_BY_ANOTHER_PERSON")
+            conv.owner = operator
+            conv.memory.pending, conv.memory.pending_kind = [], None
+            conv.move(S.HUMAN)
+            self._save(conv, events=[("HUMAN_TAKEOVER", {})], actor=operator)
+
+    async def reply_as(self, conversation_id: str, operator: str, text: str, *, message_id: str) -> None:
+        await self._protect(self._reply_as(conversation_id, operator, text, message_id))
+
+    async def _reply_as(self, conversation_id, operator, text, message_id) -> None:
+        async with self._lock(conversation_id):
+            conv = self._owned(conversation_id, operator)
+            key = f"{conv.id}:operator:{message_id}"
+            if self._db.one("SELECT 1 FROM messages WHERE dedupe_key=?", (key,)):
+                return  # a double click
+            text = clean(text)[:MAX_MESSAGE]
+            masked, _ = safety.mask(text, name=conv.vault["name"], spans=nlu.understand(text, self._today()).spans)
+            with self._db.transaction() as tx:
+                self._add_message(tx, conv, "human", text, masked, dedupe_key=key)
+
+    async def act_as(self, conversation_id: str, operator: str, action: Action, payload: dict) -> OperationResult:
+        """A person records what the customer decided. The same journal and brand rules apply."""
+        return await self._protect(self._act_as(conversation_id, operator, action, payload))
+
+    async def _act_as(self, conversation_id, operator, action, payload) -> OperationResult:
+        async with self._lock(conversation_id):
+            conv = self._owned(conversation_id, operator)
+            if not conv.brand.allows(action):
+                raise Conflict("BRAND_NOT_ALLOWED")
+            result = await self._ops.execute(conv.tenant_id, conv.awb, action, payload,
+                                             conversation_id=conv.id, actor=operator)
+            if result.confirmed:
+                if action is Action.ADDRESS:
+                    self._vault(conv, "[ADDRESS]", {"landmark": None, **payload})
+                    conv.memory.address_done, conv.memory.address_wanted = True, False
+                elif action is Action.PREPAID:
+                    conv.memory.prepaid_done = True
+                self._save(conv)
+            return result
+
+    async def resume(self, conversation_id: str, operator: str) -> None:
+        """Give the conversation back to the agent."""
+        await self._protect(self._release(conversation_id, operator, S.AWAITING_RESPONSE, "AUTOMATION_RESUMED"))
+
+    async def close(self, conversation_id: str, operator: str) -> None:
+        await self._protect(self._release(conversation_id, operator, S.CLOSED, "OPERATOR_CLOSED"))
+
+    async def _release(self, conversation_id, operator, state, event) -> None:
+        async with self._lock(conversation_id):
+            conv = self._owned(conversation_id, operator)
+            if self._db.one("SELECT 1 FROM tms_operations WHERE tenant_id=? AND awb=? AND lane='shipment'"
+                            " AND state IN ('PENDING','IN_PROGRESS','UNKNOWN','ESCALATED')", (conv.tenant_id, conv.awb)):
+                raise Conflict("WRITE_UNRESOLVED")
+            confirmed = {r["action"]: self._cipher.open(r["payload_enc"]) for r in self._db.all(
+                "SELECT action, payload_enc FROM tms_operations WHERE tenant_id=? AND awb=?"
+                " AND state IN ('SUCCEEDED','RECONCILED') ORDER BY rowid", (conv.tenant_id, conv.awb))}
+            m = conv.memory
+            m.misses, m.off_topic, m.asked = 0, 0, None
+            m.booked = confirmed.get(Action.REATTEMPT, m.booked)
+            if Action.RTO in confirmed:
+                state = S.RTO_CONFIRMED
+            elif m.booked:
+                state = S.RESCHEDULED
+            conv.owner = None
+            conv.move(state)
+            self._save(conv, events=[(event, {})], actor=operator)
+
+    def _owned(self, conversation_id, operator) -> Conversation:
+        conv = self._load(conversation_id)
+        if conv.owner != operator:  # also true after a STOP, which removes the owner
+            raise Conflict("NOT_THE_OWNER")
+        return conv
 
     async def _ask_llm(self, conv, text, understood) -> Understanding:
         masked, _ = safety.mask(text, name=conv.vault["name"], spans=understood.spans)
@@ -724,6 +912,10 @@ class Agent:
     def _original(self, tenant_id, awb, message_id) -> str:
         return self._secret(tenant_id, awb, f"message:{message_id}")
 
+    def _customer_opted_out(self, tenant_id, awb) -> bool:
+        return self._db.one("SELECT 1 FROM opt_outs WHERE tenant_id=? AND phone_tag=?",
+                            (tenant_id, self._phone_tag(tenant_id, awb))) is not None
+
     def _phone_tag(self, tenant_id, awb) -> str:
         return self._cipher.tag(f"phone:{self._secret(tenant_id, awb, '[PHONE]')}")
 
@@ -777,19 +969,32 @@ class Agent:
             return None
         return [self._original(conv.tenant_id, conv.awb, a["id"]) for a in answers]
 
-    def _save(self, conv, sent=(), *, reply_to=None, events=()) -> None:
+    def _stamp(self, minutes: int = 0) -> str:
+        """Agent time in the format that `utcnow` stores, so that text comparison works."""
+        moment = self._now() + timedelta(minutes=minutes)
+        return moment.astimezone(timezone.utc).isoformat(timespec="milliseconds")
+
+    def _next_deadline(self, conv) -> str | None:
+        if conv.owner or conv.state not in _WAITING or conv.memory.booked:
+            return None
+        return self._stamp(conv.brand.handoff_after_minutes if conv.reminder_sent else conv.brand.reminder_after_minutes)
+
+    def _save(self, conv, sent=(), *, reply_to=None, events=(), actor="agent") -> None:
+        conv.deadline_at = self._next_deadline(conv)
         with self._db.transaction() as tx:
             updated = tx.execute(
-                "UPDATE conversations SET state=?, language=?, owner=?, slots_enc=?, version=version+1, updated_at=?"
+                "UPDATE conversations SET state=?, language=?, owner=?, slots_enc=?, reminder_sent=?, deadline_at=?,"
+                " version=version+1, updated_at=?"
                 " WHERE id=? AND version=?",
-                (conv.state, conv.language, conv.owner, self._cipher.seal(vars(conv.memory)), utcnow(),
+                (conv.state, conv.language, conv.owner, self._cipher.seal(vars(conv.memory)), conv.reminder_sent,
+                 conv.deadline_at, utcnow(),
                  conv.id, conv.version)).rowcount
             if updated != 1:
                 raise RuntimeError("conversation changed elsewhere")
             for text, masked in sent:
                 self._add_message(tx, conv, "agent", text, masked, reply_to=reply_to)
             for event_type, metadata in events:
-                add_event(tx, conv.tenant_id, conv.awb, event_type, actor="agent", conversation_id=conv.id, **metadata)
+                add_event(tx, conv.tenant_id, conv.awb, event_type, actor=actor, conversation_id=conv.id, **metadata)
         conv.version += 1
 
 

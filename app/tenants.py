@@ -5,7 +5,7 @@ import httpx
 from app.config import Settings
 from app.crypto import Cipher
 from app.db import Database, utcnow
-from app.tms_client import SlidingWindowLimiter, TMSClient
+from app.tms_client import SlidingWindowLimiter, TMSClient, TMSUnavailable
 
 
 class TMSGateway:
@@ -22,6 +22,14 @@ class TMSGateway:
             tx.execute("INSERT OR IGNORE INTO tms_tenants (id, api_key_enc, created_at)"
                        " VALUES (?,?,?)", (tenant_id, self._cipher.seal(api_key), utcnow()))
         return tenant_id
+
+    async def sandbox_key(self) -> str:
+        """Create a free sandbox account. Only the sandbox offers this route."""
+        async with httpx.AsyncClient(transport=self._transport, timeout=self._settings.tms_timeout_s) as http:
+            response = await http.post(f"{self._settings.tms_base_url}/v1/sandbox/tenants", json={"name": "resq-console"})
+        if response.status_code not in (200, 201):
+            raise TMSUnavailable("SANDBOX_SIGN_UP_FAILED", response.status_code)
+        return response.json()["api_key"]
 
     def client(self, tenant_id: str) -> TMSClient:
         if tenant_id not in self._clients:

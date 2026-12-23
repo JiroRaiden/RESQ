@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS tms_tenants (
     id TEXT PRIMARY KEY,
     api_key_enc BLOB NOT NULL,
     created_at TEXT NOT NULL,
-    last_full_scan_at TEXT
+    last_full_scan_at TEXT,
+    desk INTEGER NOT NULL DEFAULT 0  -- the account that the operations console uses
 );
 CREATE TABLE IF NOT EXISTS shipments (
     tenant_id TEXT NOT NULL REFERENCES tms_tenants(id),
@@ -50,12 +51,14 @@ CREATE TABLE IF NOT EXISTS conversations (
     slots_enc BLOB,
     reminder_sent INTEGER NOT NULL DEFAULT 0 CHECK (reminder_sent IN (0, 1)),
     version INTEGER NOT NULL DEFAULT 0,
-    deadline_at TEXT,
+    deadline_at TEXT,  -- when to remind, call or hand off if the customer stays silent
+    honour_opt_out INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     FOREIGN KEY (tenant_id, awb) REFERENCES shipments(tenant_id, awb)
 );
 CREATE INDEX IF NOT EXISTS ix_conversations_awb ON conversations(tenant_id, awb);
+CREATE INDEX IF NOT EXISTS ix_conversations_deadline ON conversations(deadline_at) WHERE deadline_at IS NOT NULL;
 CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY,
     conversation_id TEXT NOT NULL REFERENCES conversations(id),
@@ -108,6 +111,18 @@ CREATE TABLE IF NOT EXISTS tms_operations (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_operations_unresolved
     ON tms_operations(tenant_id, awb, lane)
     WHERE state IN ('PENDING', 'IN_PROGRESS', 'UNKNOWN', 'ESCALATED');
+CREATE INDEX IF NOT EXISTS ix_operations_awb ON tms_operations(tenant_id, awb);
+-- One call per conversation, recorded before dialling so that a crash cannot ring twice.
+CREATE TABLE IF NOT EXISTS voice_calls (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL UNIQUE REFERENCES conversations(id),
+    provider TEXT NOT NULL,
+    simulated INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('REQUESTED', 'PLACED', 'SIMULATED', 'FAILED', 'UNKNOWN')),
+    provider_ref TEXT,
+    digit TEXT,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS shipment_events (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     event_id TEXT NOT NULL UNIQUE,
@@ -146,7 +161,7 @@ EVENT_TYPES = frozenset({
     "TMS_WRITE_UNKNOWN", "TMS_WRITE_FAILED", "TMS_WRITE_ESCALATED", "TMS_WRITE_BLOCKED",
     "TMS_WRITE_RESOLVED",
     # Automation asked for a person. HUMAN_TAKEOVER is recorded when one takes the chat.
-    "NEEDS_HUMAN",
+    "NEEDS_HUMAN", "AUTOMATION_RESUMED", "OPERATOR_CLOSED", "PERSONAL_DATA_VIEWED", "VOICE_ANSWERED",
 })
 
 # Only these keys may appear in event metadata. Names, phones and addresses have
@@ -154,7 +169,7 @@ EVENT_TYPES = frozenset({
 EVENT_KEYS = frozenset({
     "ndr_id", "reason_code", "brand", "language", "action", "date", "slot", "code", "state",
     "send", "reads", "reference", "outcome", "tokens", "pincode_status", "serviceable",
-    "cod_eligibility", "recognised_city", "simulated", "provider", "via",
+    "cod_eligibility", "recognised_city", "simulated", "provider", "via", "digit",
 })
 _PII_SHAPES = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)|[^\s@]+@[^\s@]+\.\w+")
 

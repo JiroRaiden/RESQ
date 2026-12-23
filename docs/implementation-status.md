@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 23 Dec 2026, after Phase 4. "Completed" means built and covered by passing tests.
+Updated 23 Dec 2026, after Phase 5. "Completed" means built and covered by passing tests.
 
 ## Completed
 
@@ -23,6 +23,11 @@ Updated 23 Dec 2026, after Phase 4. "Completed" means built and covered by passi
 | Pincode module; COD eligibility is always `UNKNOWN` | Offline tests; live address change |
 | Evaluation endpoints, enabled by `ENABLE_EVAL_HOOKS` | Offline and live tests |
 | Interrupted writes resumed every 30 seconds | Offline tests |
+| Operations console: metrics, queue, filters, thread, timeline, charts | Offline tests; live run in Chrome |
+| Human takeover, manual replies, operator bookings, safe resume | Offline tests; live run in Chrome |
+| One reminder per conversation, then a person | Offline tests; live run in Chrome |
+| Customer simulator in four languages | Offline tests; live run in Chrome |
+| NDR polling on a schedule, when `RESQ_TMS_API_KEY` is set | Offline test of one run |
 
 ## Partially completed
 
@@ -31,13 +36,12 @@ Updated 23 Dec 2026, after Phase 4. "Completed" means built and covered by passi
 | LLM understanding | Built and tested with a simulated provider; no real provider connected. RESQ works without it |
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
-| Human takeover | The agent stays silent when a person owns the chat; no console or takeover endpoint yet (Phase 5) |
-| Reminder | Setting and column exist; no scheduler (Phase 5) |
-| NDR polling | Works when called; nothing runs it on a schedule yet (Phase 5) |
+| Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
+| WhatsApp | No real channel. Messages appear in the console and the simulator only |
 
 ## Not implemented
 
-Operations console, takeover endpoints, reminders and voice fallback (Phase 5); evaluation script and report (Phase 6); Docker, deployment, walkthrough notes and full README (Phase 7).
+Evaluation script and report (Phase 6); Docker, deployment, walkthrough notes and full README (Phase 7).
 
 ## Waiting on something external
 
@@ -58,5 +62,5 @@ Operations console, takeover endpoints, reminders and voice fallback (Phase 5); 
 | 4 Transient failures | Passed in tests |
 | 5 No duplicates after a lost response | Passed in tests and against the live TMS |
 | 8 Writes confirmed or reconciled | Passed through live conversations, including lost replies |
-| 12 Timeline | Partly: agent, customer and TMS events are recorded; operator events are not built |
+| 12 Timeline | Passed: agent, customer, operator and TMS events are recorded and shown |
 | 6, 7, 9, 10, 11, 13, 14, 15 | Not signed off; reviewed together at the end |

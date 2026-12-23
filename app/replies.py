@@ -34,6 +34,27 @@ def say_date(day: date, language: str) -> str:
 
 
 TEXT: dict[str, dict[str, str]] = {
+    # Sent once at most in a conversation
+    "reminder": {
+        "en": "Hello again from Dellivery. We are waiting for your reply about your {brand} order ({item}), so that we can arrange the next step. We will not send another reminder. Reply STOP to end these messages.",
+        "hinglish": "Dellivery se phir namaste. Aapke {brand} order ({item}) ke liye hum aapke jawab ka intezaar kar rahe hain, taaki aage ka intezaam kar sakein. Hum dobara yaad nahi dilayenge. Messages rokne ke liye STOP likhein.",
+        "hi": "Dellivery से फिर नमस्ते। आपके {brand} ऑर्डर ({item}) के लिए हम आपके जवाब का इंतज़ार कर रहे हैं, ताकि आगे का इंतज़ाम कर सकें। हम दोबारा याद नहीं दिलाएंगे। संदेश रोकने के लिए STOP लिखें।",
+        "ta": "Dellivery-இலிருந்து மீண்டும் வணக்கம். உங்கள் {brand} ஆர்டர் ({item}) குறித்து அடுத்த ஏற்பாட்டைச் செய்ய உங்கள் பதிலுக்காகக் காத்திருக்கிறோம். மீண்டும் நினைவூட்ட மாட்டோம். செய்திகளை நிறுத்த STOP என்று அனுப்புங்கள்.",
+    },
+    # Spoken by the voice fallback
+    "call": {
+        "en": "Hello, this is Dellivery, calling about your {brand} order. Please reply to our message to arrange the delivery.",
+        "hinglish": "Namaste, Dellivery se, aapke {brand} order ke baare mein. Delivery ke liye kripya hamare message ka jawab dein.",
+        "hi": "नमस्ते, हम Dellivery से आपके {brand} ऑर्डर के बारे में कॉल कर रहे हैं। डिलीवरी के लिए कृपया हमारे संदेश का जवाब दें।",
+        "ta": "வணக்கம், உங்கள் {brand} ஆர்டர் பற்றி Dellivery-இலிருந்து அழைக்கிறோம். டெலிவரிக்கு எங்கள் செய்திக்குப் பதில் அனுப்புங்கள்.",
+    },
+    "call_keys": {
+        "en": "Press 1 if you want our team to contact you. Press 9 if you want no more messages.",
+        "hinglish": "Hamari team se baat karne ke liye 1 dabayein. Aage message na paane ke liye 9 dabayein.",
+        "hi": "हमारी टीम से बात करने के लिए 1 दबाएँ। आगे संदेश न पाने के लिए 9 दबाएँ।",
+        "ta": "எங்கள் குழு உங்களைத் தொடர்பு கொள்ள 1 அழுத்துங்கள். இனி செய்திகள் வேண்டாம் என்றால் 9 அழுத்துங்கள்.",
+    },
+
     # Openings
     "open_CUSTOMER_NOT_REACHABLE": {
         "en": "Hello! This is Dellivery, writing about your {brand} order ({item}). We tried to deliver it but could not reach you. Which day and time suit you for another delivery: morning, afternoon or evening? Reply STOP to end these messages.",

@@ -73,6 +73,8 @@ class FakeTMS(httpx.AsyncBaseTransport):
         if request.method == "GET":
             return self._read(request, path)
         body = json.loads(request.content or b"{}")
+        if path == "/v1/sandbox/tenants":
+            return httpx.Response(201, json={"api_key": "tms_sandbox_key"})
         if path == "/v1/sandbox/ndr":
             awb = self.add_ndr(body["reason_code"], body["language"], body["customer_name"])
             return httpx.Response(201, json=next(n for n in self.ndrs if n["awb"] == awb))

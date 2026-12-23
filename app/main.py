@@ -3,15 +3,18 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from app.agent import Agent, NotFound
+from app.agent import Agent, Conflict, NotFound
+from app.board import Board
 from app.config import BrandDirectory, Settings, get_settings
+from app.console import console, public, simulator
 from app.crypto import Cipher
 from app.db import Database
 from app.ingest import Ingestor
@@ -20,16 +23,25 @@ from app.operations import OperationService
 from app.safety import install_log_scrubbing
 from app.tenants import TMSGateway
 from app.tms_client import TMSError, TMSRejected
+from app.voice_fallback import VoiceFallback
 
 log = logging.getLogger("resq")
 RECOVERY_INTERVAL_S = 30
+FOLLOW_UP_INTERVAL_S = 15
+INDEX = Path(__file__).parent / "static" / "index.html"
+PAGE_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;"
+                               " connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+}
 
 
 class Services:
     """Everything the application needs, built once per process."""
 
     def __init__(self, settings: Settings, *, tms_transport: httpx.AsyncBaseTransport | None = None,
-                 llm_transport: httpx.AsyncBaseTransport | None = None):
+                 llm_transport: httpx.AsyncBaseTransport | None = None,
+                 voice_transport: httpx.AsyncBaseTransport | None = None):
         self.settings = settings
         self.db = Database(settings.db_path)
         self.cipher = Cipher.load(settings.secret_key, settings.db_path)
@@ -37,24 +49,52 @@ class Services:
         self.operations = OperationService(self.db, self.cipher, self.gateway, settings)
         self.ingestor = Ingestor(self.db, self.cipher, self.gateway)
         self.llm = LanguageModel(settings, self.db, llm_transport)
+        self.voice = VoiceFallback(settings, voice_transport)
+        self.board = Board(self.db, self.cipher, settings)
+        self._account_lock = asyncio.Lock()
         self.agent = Agent(self.db, self.cipher, self.gateway, self.operations, self.ingestor, settings,
-                           BrandDirectory(settings.brands_file), self.llm)
+                           BrandDirectory(settings.brands_file), self.llm, self.voice)
 
-    async def recover_forever(self) -> None:
-        """Finish writes that a crash or a TMS outage interrupted."""
-        while True:
-            try:
-                await self.operations.recover()
-            except Exception as exc:
-                log.error("recovery failed error=%s", type(exc).__name__)
-            await asyncio.sleep(RECOVERY_INTERVAL_S)
+    async def desk(self) -> str:
+        """The TMS account of the console: the configured key, else a free sandbox account."""
+        async with self._account_lock:
+            if self.settings.tms_api_key:
+                tenant = self.gateway.register(self.settings.tms_api_key)
+            elif row := self.db.one("SELECT id FROM tms_tenants WHERE desk=1"):
+                return row["id"]
+            else:
+                tenant = self.gateway.register(await self.gateway.sandbox_key())
+            with self.db.transaction() as tx:
+                tx.execute("UPDATE tms_tenants SET desk=(id=?)", (tenant,))
+            return tenant
+
+    def background(self) -> list:
+        """Repeating work: (name, seconds between runs, function)."""
+        jobs = [("recovery", RECOVERY_INTERVAL_S, self.operations.recover),
+                ("follow-up", FOLLOW_UP_INTERVAL_S, self.agent.follow_up)]
+        if self.settings.tms_api_key and self.settings.poll_interval_s:
+            jobs.append(("polling", self.settings.poll_interval_s, self._poll))
+        return jobs
+
+    async def _poll(self) -> None:
+        await self.ingestor.poll(await self.desk())
 
     async def aclose(self) -> None:
         await self.agent.drain()
         await self.operations.drain()
         await self.llm.aclose()
+        await self.voice.aclose()
         await self.gateway.aclose()
         self.db.close()
+
+
+async def _repeat(name: str, seconds: float, work) -> None:
+    while True:
+        try:
+            await work()
+        except Exception as exc:
+            log.error("%s failed error=%s", name, type(exc).__name__)
+        await asyncio.sleep(seconds)
 
 
 class StartRequest(BaseModel):
@@ -112,10 +152,11 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     async def lifespan(app: FastAPI):
         install_log_scrubbing()
         app.state.services = services or Services(settings)
-        recovery = asyncio.create_task(app.state.services.recover_forever())
+        tasks = [asyncio.create_task(_repeat(*job)) for job in app.state.services.background()]
         yield
-        recovery.cancel()
-        await asyncio.gather(recovery, return_exceptions=True)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await app.state.services.aclose()
 
     app = FastAPI(title="RESQ", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -125,6 +166,14 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         if isinstance(exc, TMSRejected) and exc.status in (401, 403):
             return JSONResponse({"detail": "the TMS rejected this API key"}, 401)
         return JSONResponse({"detail": "the TMS is not available", "code": exc.code}, 503)
+
+    @app.exception_handler(Conflict)
+    async def conflict(_request, exc: Conflict):
+        return JSONResponse({"detail": exc.code}, 409)
+
+    @app.exception_handler(NotFound)
+    async def not_found(_request, _exc: NotFound):
+        return JSONResponse({"detail": "NOT_FOUND"}, 404)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request, exc: RequestValidationError):
@@ -136,6 +185,14 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         app.state.services.db.one("SELECT 1")
         return {"status": "ok"}
 
+    @app.get("/", include_in_schema=False)
+    async def index():
+        return FileResponse(INDEX, headers=PAGE_HEADERS)
+
+    app.include_router(public)
+    app.include_router(console)
+    if settings.enable_simulator:
+        app.include_router(simulator)
     if settings.enable_eval_hooks:
         app.include_router(eval_hooks)
     return app

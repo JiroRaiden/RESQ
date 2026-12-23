@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RESQ desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e3b43'/%3E%3Cpath d='M8 21h10a5 5 0 0 0 0-10h-6m3-4-4 4 4 4' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --ground: #e9eef0; --surface: #fff; --sunken: #f4f7f8; --line: #d3dcdf; --ink: #14262b; --soft: #52666c;
+  --bar: #0e3b43; --bar-ink: #fff; --bar-soft: #b9d0d4; --act: #0f5c66; --act-ink: #fff; --pick: #dcecee;
+  --mine: #d8efe6; --bubble: #fff; --staff: #dde6fb; --chat: #e4ebe8; --alert: #a3261f; --alert-bg: #fdeceb;
+  --ACTIVE: #257de0; --NEEDS_HUMAN: #f47230; --RESCUED: #00b894; --OPTED_OUT: #f2a600; --RTO_CONFIRMED: #ee7fac; --CLOSED: #8b9a9f; --NOT_CONTACTED: #c0cacd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground: #0f1719; --surface: #191f21; --sunken: #20282b; --line: #344044; --ink: #e9efef; --soft: #a0b0b4;
+    --bar: #0b2a30; --bar-soft: #9dbac0; --act: #2b8b97; --pick: #1d3b41;
+    --mine: #1d443a; --bubble: #2a3437; --staff: #28385c; --chat: #141c1c; --alert: #ff9c94; --alert-bg: #42201e;
+    --ACTIVE: #338ced; --NEEDS_HUMAN: #e76624; --RESCUED: #00a888; --OPTED_OUT: #d28e05; --RTO_CONFIRMED: #e24d8b; --CLOSED: #7d8b90; --NOT_CONTACTED: #566367;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.45 "Segoe UI", "Noto Sans", system-ui, "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+h2 { font-size: 17px; } h3 { font-size: 15px; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 12px; min-height: 36px; }
+button:hover:not(:disabled) { border-color: var(--act); }
+button.go { background: var(--act); border-color: var(--act); color: var(--act-ink); font-weight: 600; }
+button.plain { border-color: transparent; background: none; color: var(--act); padding: 4px 6px; text-decoration: underline; text-underline-offset: 3px; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--ACTIVE); outline-offset: 2px; }
+input, select, textarea { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 6px 9px; min-height: 36px; max-width: 100%; }
+textarea { resize: vertical; width: 100%; }
+label { font-size: 13px; color: var(--soft); display: grid; gap: 3px; }
+.num { font-variant-numeric: tabular-nums; }
+.soft { color: var(--soft); } .small { font-size: 13px; }
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+header { background: var(--bar); color: var(--bar-ink); display: flex; align-items: center; gap: 8px 20px; padding: 8px 20px; flex-wrap: wrap; }
+header h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+header nav { display: flex; gap: 4px; flex: 1; }
+header button { background: none; border-color: transparent; color: var(--bar-soft); }
+header nav button[aria-current=page] { color: var(--bar-ink); background: rgb(255 255 255 / .14); font-weight: 600; }
+header .who { color: var(--bar-soft); font-size: 13px; }
+
+.figures { display: grid; grid-template-columns: repeat(7, 1fr); background: var(--surface); border-bottom: 1px solid var(--line); }
+.figures div { padding: 10px 16px; border-right: 1px solid var(--line); min-width: 0; }
+.figures div:last-child { border: 0; }
+.figures dt { font-size: 13px; color: var(--soft); }
+.figures dd { font-size: 24px; font-weight: 650; line-height: 1.2; }
+.figures small { display: block; font-size: 12px; color: var(--soft); font-weight: 400; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; align-items: end; }
+header .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+header .tools button { color: var(--bar-ink); border-color: rgb(255 255 255 / .35); }
+header .tools #new { background: var(--bar-ink); color: #0e3b43; font-weight: 600; }
+#more { display: none; }
+
+#desk { flex: 1; display: grid; grid-template-columns: 340px minmax(360px, 1fr) 340px; gap: 12px; padding: 0 20px 16px; min-height: 480px; }
+.pane { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.scroll { overflow: auto; flex: 1; min-height: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); }
+.tabs button { min-height: 30px; padding: 3px 8px; font-size: 13px; }
+.tabs button[aria-pressed=true] { background: var(--pick); border-color: var(--act); font-weight: 600; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 12px; }
+.row:hover:not(:disabled) { background: var(--sunken); }
+.row[aria-current=true] { background: var(--pick); }
+.row b, .row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.empty { padding: 28px 20px; color: var(--soft); display: grid; gap: 10px; justify-items: start; }
+
+.top { padding: 12px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.top .line { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; }
+.owner { padding: 9px 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.owner.held { background: var(--staff); }
+.owner p { flex: 1; min-width: 170px; }
+#chat { background: var(--chat); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 82%; padding: 7px 11px; border-radius: 10px; background: var(--bubble); white-space: pre-wrap; overflow-wrap: anywhere; align-self: flex-start; border-top-left-radius: 2px; }
+.msg.agent, .msg.human { align-self: flex-end; background: var(--mine); border-radius: 10px; border-top-right-radius: 2px; }
+.msg.human { background: var(--staff); }
+.msg small { display: block; color: var(--soft); font-size: 12px; margin-top: 2px; }
+.write { border-top: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 8px; }
+.write form, .inline { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+.write form > input, .write form > textarea { flex: 1; min-width: 160px; }
+.phone { background: var(--sunken); }
+summary { cursor: pointer; font-weight: 600; }
+details[open] > summary { margin-bottom: 8px; }
+details > form { margin-top: 8px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { font-size: 13px; min-height: 30px; padding: 3px 9px; }
+
+.block { padding: 12px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.writes li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; }
+.track li { position: relative; padding: 0 0 14px 24px; }
+.track li::before { content: ""; position: absolute; left: 4px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 2px solid var(--soft); }
+.track li::after { content: ""; position: absolute; left: 9px; top: 18px; bottom: -3px; width: 2px; background: var(--line); }
+.track li:last-child::after { display: none; }
+.track li.good::before { background: var(--RESCUED); border-color: var(--RESCUED); }
+.track li.stop::before { background: var(--NEEDS_HUMAN); border-color: var(--NEEDS_HUMAN); }
+.track small { color: var(--soft); display: block; }
+
+#results { padding: 4px 20px 24px; display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: start; }
+#results .pane { padding: 16px; gap: 12px; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.bars { display: grid; grid-template-columns: minmax(90px, max-content) 1fr 44px; gap: 10px 10px; align-items: center; }
+.stack { display: flex; gap: 2px; height: 22px; }
+.stack button { min-height: 0; padding: 0; border: 0; border-radius: 0; height: 22px; min-width: 3px; }
+.stack button:last-child { border-radius: 0 4px 4px 0; }
+.stack button:hover { filter: brightness(1.12); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); font-weight: 400; }
+th { color: var(--soft); font-size: 13px; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
+tr.sum td { font-weight: 650; border-bottom: 0; }
+.wide { overflow-x: auto; }
+#tip { position: fixed; z-index: 9; background: var(--ink); color: var(--surface); padding: 6px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
+#toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10; background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 8px; max-width: min(92vw, 520px); }
+#toast.bad { background: var(--alert-bg); color: var(--alert); border: 1px solid currentcolor; }
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 20px; width: min(92vw, 400px); }
+dialog::backdrop { background: rgb(8 24 28 / .5); }
+dialog form { display: grid; gap: 12px; }
+#sign { margin: 12vh auto; width: min(92vw, 380px); background: var(--surface); padding: 26px; border-radius: 10px; border: 1px solid var(--line); }
+#sign form { display: grid; gap: 14px; }
+#sign h1 { font-size: 34px; font-weight: 800; letter-spacing: -.03em; }
+.back { display: none; }
+
+@media (max-width: 1180px) {
+  #app { height: auto; }
+  #desk { grid-template-columns: 300px 1fr; }
+  #list { height: calc(100vh - 220px); min-height: 480px; }
+  #talk { height: calc(100vh - 220px); min-height: 480px; }
+  #facts { grid-column: 1 / -1; }
+  .figures { grid-template-columns: repeat(4, 1fr); } .figures div { border-bottom: 1px solid var(--line); }
+  #results { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  header, .filters { padding-inline: 12px; }
+  .figures { display: flex; overflow-x: auto; } .figures div { flex: 0 0 142px; }
+  .filters label { flex: 1 1 130px; } .filters select, .filters input { width: 100%; }
+  #more { display: block; margin: 10px 12px 0; } .filters:not(.shown) { display: none; } .who { display: none; }
+  header nav { flex: 1 1 60%; } header .tools { order: 9; width: 100%; } header .tools button { flex: 1; font-size: 13px; padding-inline: 6px; } #desk, #results { margin-top: 10px; }
+  #desk { display: block; padding: 0 12px 16px; min-height: 0; }
+  #list { height: auto; } #talk { height: auto; margin-bottom: 12px; } #chat { max-height: 55vh; }
+  #desk.open #list { display: none; } #desk:not(.open) #talk, #desk:not(.open) #facts { display: none; }
+  .back { display: inline-block; } #results { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) { .row, button { transition: background-color .12s, border-color .12s; } }
+</style>
+</head>
+<body>
+<main id="sign" hidden>
+  <form>
+    <div><h1>RESQ</h1><p class="soft">Every failed delivery deserves another chance.</p></div>
+    <label>Your name, shown when you take over a chat<input name="name" required maxlength="40" autocomplete="name"></label>
+    <label id="pw">Desk password<input name="password" type="password" autocomplete="current-password"></label>
+    <button class="go">Sign in</button>
+    <p id="sign-note" role="alert" class="small"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <h1>RESQ</h1>
+    <nav aria-label="Views">
+      <button data-view="desk" aria-current="page">Desk</button>
+      <button data-view="results">Results</button>
+    </nav>
+    <div class="tools">
+      <button id="sync">Fetch new failures</button>
+      <button id="contact">Contact next 5</button>
+      <button id="new">New test customer</button>
+    </div>
+    <span class="who" id="who"></span>
+    <button id="out">Sign out</button>
+  </header>
+  <dl class="figures" id="figures" aria-label="Key figures"></dl>
+  <button id="more" aria-expanded="false" aria-controls="filters">Filters</button>
+  <div class="filters" id="filters">
+    <label>Failure reason<select name="reason"></select></label>
+    <label>Brand<select name="brand"></select></label>
+    <label>Language<select name="language"></select></label>
+    <label>Failed from<input type="date" name="since"></label>
+    <label>Failed until<input type="date" name="until"></label>
+    <label>Shipment number<input type="search" name="awb" size="14"></label>
+    <button class="plain" id="clear">Clear filters</button>
+  </div>
+
+  <main id="desk">
+    <section class="pane" id="list" aria-label="Queue">
+      <div class="tabs" id="tabs"></div>
+      <div class="scroll" id="rows"></div>
+    </section>
+    <section class="pane" id="talk" aria-label="Conversation"></section>
+    <section class="pane" id="facts" aria-label="Delivery system and timeline"></section>
+  </main>
+
+  <main id="results" hidden>
+    <section class="pane">
+      <div class="inline"><h2 style="flex:1">Where contacted shipments stand</h2>
+        <label>Group by<select id="group"><option value="by_reason">Failure reason</option><option value="by_brand">Brand</option><option value="by_language">Language</option><option value="by_day">Day of failure</option></select></label>
+        <button id="as-table" aria-pressed="false">Show table</button></div>
+      <div class="legend" id="legend"></div>
+      <div id="chart"></div>
+    </section>
+    <section class="pane"><h2>Rescue rate by language</h2><p class="small soft">Share of contacted shipments with a new attempt confirmed by the delivery system.</p><div id="rate"></div></section>
+    <section class="pane"><h2>Estimated saving</h2><div id="money"></div></section>
+  </main>
+</div>
+
+<dialog id="dialog"><form method="dialog">
+  <h2>New test customer</h2>
+  <p class="small soft">Creates a failed delivery in the delivery sandbox and sends the first message. No real person is contacted.</p>
+  <label>Why the delivery failed<select name="reason"></select></label>
+  <label>Customer's language<select name="language"></select></label>
+  <div class="inline"><button class="go" value="ok">Create customer</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+<div id="tip" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const $ = (q, from = document) => from.querySelector(q);
+const STATUS = { NEEDS_HUMAN: "Needs a person", ACTIVE: "In progress", RESCUED: "Rescued", RTO_CONFIRMED: "Returning", OPTED_OUT: "Opted out", CLOSED: "Closed", NOT_CONTACTED: "Not contacted" };
+const STACK = ["ACTIVE", "NEEDS_HUMAN", "RESCUED", "OPTED_OUT", "RTO_CONFIRMED", "CLOSED"];
+const REASON = { CUSTOMER_NOT_REACHABLE: "Not reachable", ADDRESS_ISSUE: "Address problem", FUTURE_DELIVERY_REQUESTED: "Asked for later", CUSTOMER_REFUSED: "Refused", COD_NOT_READY: "Cash not ready" };
+const LANG = { en: "English", hi: "Hindi", hinglish: "Hinglish", ta: "Tamil" };
+const SLOT = { morning: "morning", afternoon: "afternoon", evening: "evening" };
+const ACTION = { reattempt: "New delivery attempt", address: "Address change", "payment-mode": "Change to online payment", rto: "Return to sender", "opt-out": "Stop messages" };
+const SYNC = { SYNCED: ["Confirmed", "RESCUED"], CHECKING: ["Being checked", "ACTIVE"], NEEDS_CHECK: ["Needs your check", "NEEDS_HUMAN"], REJECTED: ["Not accepted", "CLOSED"], NO_WRITES: ["Nothing sent", "NOT_CONTACTED"] };
+const EVENT = {
+  NDR_INGESTED: "Failed delivery received", OUTREACH_SENT: "First message sent", REMINDER_SENT: "Reminder sent", PII_MASKED: "Personal details masked",
+  PINCODE_CHECKED: "Pincode checked", OUTCOME_CAPTURED: "Customer confirmed", TMS_WRITE_ATTEMPT: "Sent to delivery system", TMS_WRITE_RECONCILED: "Found in delivery system",
+  TMS_WRITE_CONFIRMED: "Delivery system confirmed", TMS_WRITE_UNKNOWN: "Answer lost, checking", TMS_WRITE_FAILED: "Delivery system refused", TMS_WRITE_ESCALATED: "Could not be confirmed, needs a check",
+  TMS_WRITE_BLOCKED: "Held back, an earlier update is unresolved", TMS_WRITE_RESOLVED: "Checked by a person", OPTED_OUT: "Customer opted out", HUMAN_TAKEOVER: "Taken over",
+  AUTOMATION_RESUMED: "Given back to the agent", OPERATOR_CLOSED: "Closed by a person", PERSONAL_DATA_VIEWED: "Personal details viewed", NEEDS_HUMAN: "Agent asked for a person",
+  VOICE_FALLBACK_TRIGGERED: "Voice call", VOICE_ANSWERED: "Key pressed on call", CLOSED_POLITE_REFUSAL: "Order declined", CLOSED_ABUSE: "Closed after abuse" };
+const WHY = { NO_REPLY: "no reply after the reminder", RETRY_LIMIT: "several unclear answers", FRAUD_CONCERN: "fraud concern", CUSTOMER_ASKED: "customer asked", UNSURE_WHO_ORDERED: "unsure who ordered",
+  CUSTOMER_REPORTS_DONE: "customer says it is done", CHANGE_AFTER_RETURN: "change after a return", ASKED_ON_CALL: "asked during the call", BRAND_NOT_ALLOWED: "brand does not allow this", BRAND_RTO_NOT_ALLOWED: "brand does not allow returns", ALREADY_BOOKED: "a delivery is already booked" };
+const ERROR = { NOT_THE_OWNER: "Take over the chat first. Someone else owns it, or the customer opted out.", OWNED_BY_ANOTHER_PERSON: "Someone else took this chat over.", OPTED_OUT: "The customer opted out. No more messages can be sent.",
+  WRITE_UNRESOLVED: "An update to the delivery system is still unresolved. Settle it on the right first.", BRAND_NOT_ALLOWED: "This brand does not allow that change.", ALREADY_BOOKED: "A delivery is already booked. The delivery system cannot cancel it, so a second date would book twice.",
+  ALREADY_RETURNED: "The parcel is already on its way back.", DATE_IS_SUNDAY: "There are no deliveries on Sunday.", DATE_OUT_OF_WINDOW: "Choose a day from today to three days ahead.", INVALID_PAYLOAD: "Some details are missing or not valid.",
+  NOT_SERVICEABLE: "Deliveries are not available at this pincode.", TMS_DISAGREES: "The delivery system shows something else, so this stays open.", TOO_MANY_ATTEMPTS: "Too many attempts. Wait a minute.", WRONG_PASSWORD: "That password is not right.",
+  PASSWORD_NOT_CONFIGURED: "This server has no desk password yet. Set RESQ_CONSOLE_PASSWORD.", EARLIER_WRITE_UNRESOLVED: "An earlier update is still unresolved, so nothing was sent." };
+const PHRASES = {
+  en: ["Tomorrow evening", "Yes", "No", "I never ordered this", "STOP"], hinglish: ["Kal shaam ko bhej do", "Haan sahi hai", "Nahi", "Maine order nahi kiya", "STOP"],
+  hi: ["कल शाम को भेज दीजिए", "हाँ, सही है", "नहीं", "मैंने ऑर्डर नहीं किया", "बंद करो"], ta: ["நாளை மாலை", "ஆம், சரி", "இல்லை", "நான் ஆர்டர் செய்யவில்லை", "நிறுத்து"] };
+const state = { me: null, status: null, open: null, revealed: null, rows: 50, view: "desk", simulator: true, live: null, metrics: null };
+const drawn = {};
+
+// Text from customers only ever enters the page through textContent.
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "style") node.style.cssText = v;
+    else if (k in node && k !== "list") node[k] = v;
+    else if (v != null && v !== false) node.setAttribute(k, v);
+  }
+  node.append(...kids.flat().filter(x => x != null && x !== false));
+  return node;
+}
+const same = (key, value) => { const s = JSON.stringify(value); if (drawn[key] === s) return true; drawn[key] = s; return false; };
+const when = iso => iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "";
+const day = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const rupees = n => (n < 0 ? "−₹" : "₹") + Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const span = m => m == null ? "–" : m < 1 ? "under 1 min" : m < 90 ? `${Math.round(m)} min` : m < 2880 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m / 1440)} days`;
+const badge = (kind, text) => el("span", { className: "status" }, el("span", { className: "dot", style: `background:var(--${kind})` }), text);
+
+let toastTimer;
+function toast(text, bad) {
+  const t = $("#toast"); t.textContent = text; t.className = bad ? "bad" : ""; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, bad ? 7000 : 3500);
+}
+async function api(path, body, method) {
+  let r;
+  try {
+    r = await fetch("/api" + path, body === undefined && !method ? {} : { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  } catch { throw new Error("RESQ cannot be reached. Check your connection."); }
+  const data = await r.json().catch(() => ({}));
+  if (r.ok) return data;
+  if (r.status === 401 && path !== "/session") { showSignIn(); throw new Error("Please sign in again."); }
+  if (r.status === 503) throw new Error("The delivery system is not answering. Try again in a moment.");
+  throw new Error(typeof data.detail === "string" ? ERROR[data.detail] || data.detail : "Some details are not valid.");
+}
+async function run(button, work, done) {
+  if (button) button.disabled = true;
+  try { const r = await work(); if (done) toast(done); return r ?? true; }
+  catch (e) { toast(e.message, true); return null; }
+  finally { if (button) button.disabled = false; await refresh(); }
+}
+
+// Sign in
+async function showSignIn() {
+  const s = await fetch("/api/session").then(r => r.json());
+  state.simulator = s.simulator;
+  if (s.name) { state.me = s.name; $("#sign").hidden = true; $("#app").hidden = false; $("#who").textContent = s.name; $("#new").hidden = !s.simulator; return refresh(); }
+  state.me = null; $("#app").hidden = true; $("#sign").hidden = false; $("#pw").hidden = !s.needs_password;
+  $("#sign-note").textContent = s.available ? "" : ERROR.PASSWORD_NOT_CONFIGURED;
+}
+$("#sign form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try { await api("/session", { name: f.get("name"), password: f.get("password") }); e.target.password.value = ""; showSignIn(); }
+  catch (err) { $("#sign-note").textContent = err.message; }
+});
+$("#out").onclick = async () => { await api("/session", {}, "DELETE"); state.open = null; showSignIn(); };
+
+// Filters
+const chosen = () => new URLSearchParams([...$("#filters").querySelectorAll("[name]")].filter(i => i.value).map(i => [i.name, i.value]));
+function options(select, map, all) {
+  const old = select.value;
+  select.replaceChildren(...(all ? [el("option", { value: "" }, all)] : []), ...Object.entries(map).map(([v, t]) => el("option", { value: v }, t)));
+  select.value = old || (all ? "" : select.options[0].value);
+}
+options($("#filters [name=reason]"), REASON, "All reasons"); options($("#filters [name=language]"), LANG, "All languages"); options($("#filters [name=brand]"), {}, "All brands");
+options($("#dialog [name=reason]"), REASON); options($("#dialog [name=language]"), LANG);
+let typing;
+$("#filters").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { state.rows = 50; refresh(); }, 250); });
+$("#clear").onclick = () => { $("#filters").querySelectorAll("[name]").forEach(i => i.value = ""); state.status = null; refresh(); };
+$("#more").onclick = e => e.target.setAttribute("aria-expanded", $("#filters").classList.toggle("shown"));
+$("#sync").onclick = e => run(e.target, async () => { toast("Reading failed deliveries. The first time takes over a minute, because the delivery system limits how fast we may ask."); const r = await api("/console/sync", {}); toast(r.new ? `${r.new} new failed deliveries` : "No new failed deliveries"); });
+$("#contact").onclick = e => run(e.target, async () => { const r = await api("/console/outreach", { count: 5 }); toast(r.started ? `${r.started} first messages created. WhatsApp is simulated, so none reach a real phone.` : "Everyone has been contacted"); });
+$("#new").onclick = () => $("#dialog").showModal();
+$("#dialog").addEventListener("close", async () => {
+  if ($("#dialog").returnValue !== "ok") return;
+  const f = $("#dialog form"); toast("Creating the customer…");
+  const c = await run($("#new"), () => api("/simulator/customers", { reason: f.reason.value, language: f.language.value }), "Customer created");
+  if (c) { state.status = null; open(c); }
+});
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => view(b.dataset.view));
+function view(name) {
+  state.view = name; $("#desk").hidden = name !== "desk"; $("#results").hidden = name !== "results";
+  document.querySelectorAll("[data-view]").forEach(b => b.dataset.view === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+}
+
+// Data
+let busy = false, again = false;
+async function refresh() {
+  if (!state.me) return;
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const q = chosen(), list = new URLSearchParams(q);
+    if (state.status) list.set("status", state.status);
+    list.set("limit", Math.min(state.rows, 100));
+    const at = state.open;
+    const [queue, metrics, one] = await Promise.all([api("/console/queue?" + list), api("/console/metrics?" + q), at && api(`/console/shipments/${at.tenant_id}/${encodeURIComponent(at.awb)}`)]);
+    state.metrics = metrics;
+    drawFigures(metrics); drawQueue(queue); drawResults();
+    if (at === state.open) drawOne(one);
+  } catch (e) { if (state.me) toast(e.message, true); }
+  finally { busy = false; if (again) { again = false; refresh(); } }
+}
+setInterval(() => document.hidden || refresh(), 4000);
+
+function drawFigures(m) {
+  if (same("figures", m)) return;
+  const pct = v => v == null ? "–" : v + "%";
+  const cells = [["Contacted", m.contacted, `${m.waiting_for_person} waiting for a person`], ["Resolved", m.resolved, "rescued or returning"],
+    ["Rescued", pct(m.rescued_pct), `${m.rescued} new attempts confirmed`], ["Estimated saving", rupees(Math.round(m.estimate.net_inr)), `at ₹${m.estimate.rto_cost_inr} a return, after costs`],
+    ["Median time to resolve", span(m.median_minutes), "from our first message"], ["Taken over", pct(m.takeover_pct), `${m.taken_over} of ${m.contacted} shipments`], ["Returns confirmed", m.rto_confirmed, "by the delivery system"]];
+  $("#figures").replaceChildren(...cells.map(([t, v, n]) => el("div", {}, el("dt", {}, t), el("dd", { className: "num" }, String(v), el("small", {}, n)))));
+}
+
+function drawQueue(q) {
+  if (!same("brands", q.options.brand)) options($("#filters [name=brand]"), Object.fromEntries(q.options.brand.map(b => [b, b])), "All brands");
+  if (same("queue", [q.rows, q.counts, q.total, state.status, state.open?.awb])) return;
+  const all = Object.values(q.counts).reduce((a, b) => a + b, 0);
+  const tab = (key, text, n) => el("button", { "aria-pressed": String(state.status === key), onclick: () => { state.status = key; state.rows = 50; refresh(); } }, `${text} `, el("span", { className: "num soft" }, String(n)));
+  $("#tabs").replaceChildren(tab(null, "All", all), ...Object.entries(STATUS).map(([k, t]) => tab(k, t, q.counts[k])));
+  const rows = q.rows.map(r => el("button", { className: "row", "aria-current": String(state.open?.awb === r.awb && state.open?.tenant_id === r.tenant_id), onclick: () => open(r) },
+    el("b", {}, r.brand), badge(r.status, STATUS[r.status]),
+    el("span", { className: "small" }, `${REASON[r.reason] || r.reason}, ${r.city || "city unknown"}`), el("span", { className: "small soft" }, LANG[r.language] || ""),
+    el("span", { className: "small soft num" }, r.awb), el("span", { className: "small soft num" }, r.owner ? `with ${r.owner}` : when(r.updated_at))));
+  if (!rows.length) rows.push(el("div", { className: "empty" }, el("p", {}, all ? "No shipments have this status." : "No failed deliveries match. Fetch new failures, or create a test customer to try RESQ.")));
+  else if (q.total > q.rows.length) rows.push(q.rows.length < 100 ? el("button", { className: "plain", onclick: () => { state.rows = 100; refresh(); } }, `Show more of ${q.total}`) : el("p", { className: "empty small" }, `Showing 100 of ${q.total}. Use the filters to narrow the list.`));
+  const top = $("#rows").scrollTop; $("#rows").replaceChildren(...rows); $("#rows").scrollTop = top;
+}
+
+function open(r) {
+  state.open = { tenant_id: r.tenant_id, awb: r.awb }; state.revealed = null; state.live = null;
+  view("desk"); $("#desk").classList.add("open"); refresh();
+}
+
+// One shipment
+function drawOne(d) {
+  if (!d) {
+    if (same("one", null)) return;
+    $("#talk").replaceChildren(el("div", { className: "empty" }, el("h2", {}, "Choose a shipment"), el("p", {}, "Its conversation, delivery updates and timeline open here.")));
+    $("#facts").replaceChildren(); return;
+  }
+  const shown = state.revealed && state.revealed.awb === d.awb ? state.revealed : null;
+  if (shown) { // keep revealed text for messages already read; newer ones stay masked
+    const known = Object.fromEntries(shown.messages.map(m => [m.id, m.text]));
+    d.messages.forEach(m => m.text = known[m.id] ?? m.text); d.customer = shown.customer;
+  }
+  const mine = d.owner === state.me, c = d.conversation_id && `/console/conversations/${d.conversation_id}`;
+  // Rebuild the frame only when its controls change, so that a half-written reply survives.
+  if (!same("one", [d.awb, d.tenant_id, d.conversation_id, d.owner, d.status, d.state, d.language, !!shown, d.call, d.reminder_sent, !d.deadline_at])) {
+    const a = d.customer.address;
+    const head = el("div", { className: "top" },
+      el("div", { className: "line" }, el("button", { className: "back", onclick: () => { $("#desk").classList.remove("open"); state.open = null; refresh(); } }, "Back to queue"),
+        el("h2", { style: "flex:1" }, `${d.brand}: ${d.items.join(", ") || "order"}`), badge(d.status, STATUS[d.status])),
+      el("p", { className: "small" }, `${REASON[d.reason] || d.reason}. Attempt ${d.attempt_no ?? "?"}, ₹${d.cod_amount ?? "?"} on delivery. ${LANG[d.language] || ""}.`),
+      el("div", { className: "line small" }, el("span", { className: "num" }, d.awb),
+        shown ? el("span", {}, `${d.customer.name}, ${d.customer.phone}, ${typeof a === "object" ? [a.line1, a.landmark, a.city, a.pincode].filter(Boolean).join(", ") : a}`)
+              : el("button", { className: "plain", title: "This is recorded in the timeline", onclick: e => run(e.target, async () => { state.revealed = await api(`/console/shipments/${d.tenant_id}/${encodeURIComponent(d.awb)}/reveal`, {}); drawn.chat = null; }) }, "Show personal details")));
+    const parts = [head];
+    if (!c) {
+      parts.push(el("div", { className: "empty" }, el("p", {}, "This customer has not been contacted yet."),
+        el("button", { className: "go", onclick: e => run(e.target, () => api("/console/outreach", { awb: d.awb, tenant_id: d.tenant_id }), "First message created") }, "Send first message")));
+    } else {
+      parts.push(ownerBar(d, c, mine), el("div", { className: "scroll", id: "chat", tabIndex: 0, "aria-label": "Messages" }));
+      if (mine) parts.push(staffTools(d, c));
+      if (state.simulator) parts.push(phone(d));
+    }
+    $("#talk").replaceChildren(...parts); drawn.chat = null;
+  }
+  if (c && !same("chat", d.messages)) {
+    const chat = $("#chat"), who = { agent: "RESQ agent", human: "Your team", customer: "Customer" };
+    chat.replaceChildren(...d.messages.map(m => el("div", { className: "msg " + m.sender, dir: "auto" }, m.text, el("small", {}, `${who[m.sender]}, ${when(m.at)}`))));
+    chat.scrollTop = chat.scrollHeight;
+  }
+  drawFacts(d);
+}
+
+function ownerBar(d, c, mine) {
+  const bar = (held, text, ...buttons) => el("div", { className: "owner" + (held ? " held" : "") }, el("p", {}, text), ...buttons);
+  if (d.status === "OPTED_OUT") return bar(false, "The customer opted out. RESQ sends nothing more.");
+  if (mine) return bar(true, "You own this chat. The agent is paused.",
+    el("button", { onclick: e => run(e.target, () => api(c + "/resume", {}), "The agent has the chat again") }, "Give back to agent"),
+    el("button", { onclick: e => run(e.target, () => api(c + "/close", {}), "Chat closed") }, "Close chat"));
+  if (d.owner) return bar(true, `${d.owner} owns this chat. The agent is paused.`,
+    el("button", { onclick: e => confirm2(e.target, `Take over from ${d.owner}?`) && run(e.target, () => api(c + "/take-over", { replace_owner: true }), "You own this chat now") }, "Take over"));
+  return bar(false, d.state === "HUMAN_HANDOFF" ? "The agent asked for a person." : "The agent is handling this chat.",
+    el("button", { className: "go", onclick: e => run(e.target, () => api(c + "/take-over", {}), "You own this chat now. The agent is paused.") }, "Take over"));
+}
+// First click asks, second click within a few seconds confirms.
+function confirm2(button, question) {
+  if (button.dataset.sure) { button.textContent = button.dataset.sure; delete button.dataset.sure; return true; }
+  const old = button.textContent; button.dataset.sure = old; button.textContent = question + " Click again";
+  setTimeout(() => { if (button.dataset.sure) { delete button.dataset.sure; button.textContent = old; } }, 4000); return false;
+}
+
+function days() {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return [0, 1, 2, 3].map(n => { const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d; }).filter(d => d.getUTCDay()).map(d => d.toISOString().slice(0, 10));
+}
+function staffTools(d, c) {
+  let id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+  const text = el("textarea", { rows: 2, maxLength: 1000, required: true, placeholder: "Write to the customer", "aria-label": "Reply to the customer" });
+  const send = el("button", { className: "go" }, "Send reply");
+  const reply = el("form", { onsubmit: async e => { e.preventDefault(); if (await run(send, () => api(c + "/reply", { text: text.value, message_id: id }))) { text.value = ""; id = String(Date.now()) + Math.random().toString(36).slice(2); } } }, text, send);
+  const kind = el("select", { "aria-label": "What the customer agreed" }, ...["reattempt", "address", "payment-mode", "rto"].map(a => el("option", { value: a }, ACTION[a])));
+  const fields = el("span", { className: "inline" });
+  const input = (name, label, extra = {}) => el("input", { name, placeholder: label, "aria-label": label, size: 14, required: true, ...extra });
+  const draw = () => fields.replaceChildren(...({
+    reattempt: () => [el("select", { name: "date", "aria-label": "Day" }, ...days().map(v => el("option", { value: v }, day(v)))), el("select", { name: "slot", "aria-label": "Time" }, ...Object.keys(SLOT).map(s => el("option", { value: s }, s)))],
+    address: () => [input("line1", "House and street", { size: 24 }), input("landmark", "Landmark"), input("city", "City"), input("pincode", "Pincode", { pattern: "[1-9][0-9]{5}", size: 8, inputMode: "numeric" })],
+    "payment-mode": () => [], rto: () => [] })[kind.value]());
+  kind.onchange = draw; draw();
+  const save = el("button", {}, "Save to delivery system");
+  const act = el("form", { onsubmit: async e => {
+    e.preventDefault();
+    if (!confirm2(save, "The customer agreed?")) return;
+    const payload = Object.fromEntries([...fields.querySelectorAll("[name]")].map(i => [i.name, i.value.trim()]));
+    await run(save, async () => {
+      const r = await api(c + "/action", { action: kind.value, payload });
+      if (r.outcome !== "CONFIRMED") throw new Error(ERROR[r.code] || (r.outcome === "UNCLEAR" ? "The delivery system did not confirm. Check it on the right before trying again." : `Not saved (${r.code}).`));
+    }, "The delivery system confirmed it");
+  } }, kind, fields, save);
+  return el("div", { className: "write" }, reply, el("details", {}, el("summary", {}, "Record what the customer agreed"), act));
+}
+
+function phone(d) {
+  const base = `/simulator/conversations/${d.conversation_id}`;
+  const text = el("input", { placeholder: "Type as the customer", "aria-label": "Message as the customer", maxLength: 1000 });
+  const send = el("button", {}, "Send as customer");
+  const say = t => t.trim() && run(send, () => api(base + "/messages", { text: t }));
+  // While a person writes, the simulator folds away to leave room for the chat.
+  return el("details", { className: "write phone", open: d.owner !== state.me },
+    el("summary", {}, "Customer's phone, simulated"),
+    el("div", { className: "chips" },
+      d.deadline_at && el("button", { className: "plain", title: "Acts as if the customer stayed silent until the next step", onclick: e => run(e.target, () => api(base + "/skip-wait", {}), "Waiting time skipped") }, d.reminder_sent ? "Skip to the next step" : "Skip to the reminder"),
+      ...(PHRASES[d.language] || PHRASES.en).map(p => el("button", { onclick: () => say(p) }, p))),
+    el("form", { onsubmit: async e => { e.preventDefault(); const t = text.value; text.value = ""; if (!await say(t)) text.value = t; } }, text, send));
+}
+
+function describe(w) {
+  const p = w.details || {};
+  if (w.action === "reattempt") return `${day(p.date)}, ${p.slot}`;
+  if (w.action === "address" && p.line1) return [p.line1, p.landmark, p.city, p.pincode].filter(Boolean).join(", ");
+  return "";
+}
+function drawFacts(d) {
+  if (same("facts", [d.writes, d.timeline, d.call, state.live, d.sync, d.awb])) return;
+  const [word, color] = SYNC[d.sync];
+  const writes = d.writes.map(w => el("li", {}, el("span", {}, ACTION[w.action] || w.action), badge(SYNC[w.sync][1], SYNC[w.sync][0]),
+    el("small", { className: "soft" }, describe(w) || when(w.at)), el("small", { className: "soft" }, w.sends > 1 ? `sent ${w.sends} times` : ""),
+    w.state === "ESCALATED" && el("div", { className: "chips", style: "grid-column:1/-1" },
+      ...[[true, "It is in the delivery system"], [false, "It is not there"]].map(([applied, t]) => el("button", { onclick: e => run(e.target, async () => {
+        const r = await api(`/console/operations/${w.id}/settle`, { applied }); if (r.state === "ESCALATED") throw new Error(ERROR[r.code] || "The delivery system could not be read. Try again."); }, "Settled") }, t)))));
+  const live = state.live && el("p", { className: "small" }, `Delivery system now: ${state.live.status}. ` + (state.live.next_attempt ? `Next attempt ${day(state.live.next_attempt.date)}, ${state.live.next_attempt.slot}. ` : "No attempt booked. ") + `Payment ${state.live.payment_mode || "unknown"}.`);
+  const call = d.call && el("div", { className: "block" }, el("h3", {}, d.call.simulated ? "Simulated voice call" : "Voice call"),
+    el("p", { className: "small" }, d.call.simulated ? "No phone was rung." : { PLACED: "The provider accepted the call.", UNKNOWN: "The provider's answer was lost, so the phone may have rung.", FAILED: "The call could not be placed.", REQUESTED: "The call was being placed." }[d.call.status]),
+    d.call.simulated && !d.call.digit && d.status !== "OPTED_OUT" && state.simulator && el("div", { className: "chips" }, ...[["1", "Press 1: contact me"], ["9", "Press 9: stop messages"]].map(([digit, t]) => el("button", { onclick: e => run(e.target, () => api(`/simulator/calls/${d.call.id}/key`, { digit })) }, t))),
+    d.call.digit && el("p", { className: "small" }, `The customer pressed ${d.call.digit}.`));
+  const line = d.timeline.slice().reverse().map(e => {
+    const x = e.data, why = x.code && (WHY[x.code] || ERROR[x.code] || (e.type === "NEEDS_HUMAN" ? x.code.toLowerCase().replaceAll("_", " ") : ""));
+    const more = [ACTION[x.action || x.outcome], x.date && `${day(x.date)}${x.slot ? ", " + x.slot : ""}`, x.simulated && "simulated, no phone was rung", why, !["system", "agent", "customer"].includes(e.actor) && `by ${e.actor}`].filter(Boolean).join(". ");
+    const tone = ["TMS_WRITE_CONFIRMED"].includes(e.type) ? "good" : /NEEDS_HUMAN|TAKEOVER|OPTED_OUT|ESCALATED|FAILED|UNKNOWN|BLOCKED/.test(e.type) ? "stop" : "";
+    return el("li", { className: tone }, EVENT[e.type] || e.type, el("small", {}, more), el("small", { className: "num" }, when(e.at)));
+  });
+  $("#facts").replaceChildren(el("div", { className: "scroll", tabIndex: 0, "aria-label": "Delivery system and timeline" },
+    el("div", { className: "block" }, el("div", { className: "inline" }, el("h3", { style: "flex:1" }, "Delivery system"), badge(color, word)),
+      el("ul", { className: "writes" }, ...writes), live,
+      el("button", { onclick: e => run(e.target, async () => { state.live = await api(`/console/shipments/${d.tenant_id}/${encodeURIComponent(d.awb)}/tms`); }) }, "Read it now")),
+    call, el("div", { className: "block" }, el("h3", {}, "Timeline, newest first"), el("ol", { className: "track" }, ...line))));
+}
+
+// Results
+const NAMES = { by_reason: REASON, by_language: LANG };
+const FILTER = { by_reason: "reason", by_language: "language", by_brand: "brand" };
+let asTable = false;
+$("#group").onchange = () => { drawn.results = null; drawResults(); };
+$("#as-table").onclick = e => { asTable = !asTable; e.target.setAttribute("aria-pressed", asTable); e.target.textContent = asTable ? "Show chart" : "Show table"; drawn.results = null; drawResults(); };
+$("#legend").replaceChildren(...STACK.map(s => badge(s, STATUS[s])));
+function tip(text) {
+  const t = $("#tip"), place = (x, y) => { t.textContent = text; t.hidden = false; t.style.left = Math.max(4, Math.min(x + 12, innerWidth - t.offsetWidth - 8)) + "px"; t.style.top = Math.max(4, y - t.offsetHeight - 10) + "px"; };
+  return { onmousemove: e => place(e.clientX, e.clientY), onfocus: e => { const b = e.target.getBoundingClientRect(); place(b.left, b.top); }, onmouseleave: () => t.hidden = true, onblur: () => t.hidden = true };
+}
+function table(head, rows, sum) {
+  return el("div", { className: "wide" }, el("table", {}, el("tr", {}, ...head.map(h => el("th", { scope: "col" }, h))), ...rows.map((r, i) => el("tr", { className: sum && i === rows.length - 1 ? "sum" : "" }, ...r.map(c => el("td", { className: "num" }, String(c)))))));
+}
+function drawResults() {
+  const m = state.metrics, by = $("#group").value;
+  if (!m || same("results", [m, by, asTable])) return;
+  const title = g => (NAMES[by] || {})[g.key] || (by === "by_day" && g.key !== "unknown" ? day(g.key) : g.key);
+  const total = g => STACK.reduce((n, s) => n + g[s], 0), groups = m[by].slice(by === "by_day" ? -14 : 0), max = Math.max(1, ...groups.map(total));
+  if (!groups.length) $("#chart").replaceChildren(el("p", { className: "empty" }, "No contacted shipments match these filters."));
+  else if (asTable) $("#chart").replaceChildren(table(["", ...STACK.map(s => STATUS[s]), "Total"], groups.map(g => [title(g), ...STACK.map(s => g[s]), total(g)])));
+  else $("#chart").replaceChildren(el("div", { className: "bars" }, ...groups.flatMap(g => [el("span", {}, title(g)),
+    el("div", { className: "stack" }, ...STACK.filter(s => g[s]).map(s => {
+      const text = `${title(g)}, ${STATUS[s]}: ${g[s]} of ${total(g)}`;
+      return el("button", { style: `background:var(--${s});width:${100 * g[s] / max}%`, "aria-label": text + ". Open these shipments", ...tip(text), onclick: () => {
+        $("#tip").hidden = true; state.status = s;
+        if (FILTER[by]) $(`#filters [name=${FILTER[by]}]`).value = g.key; else for (const n of ["since", "until"]) $(`#filters [name=${n}]`).value = g.key;
+        view("desk"); refresh(); } });
+    })), el("span", { className: "num" }, String(total(g)))])),
+    el("p", { className: "small soft", style: "margin-top:12px" }, "Choose a segment to open those shipments."));
+  const langs = m.by_language.map(g => [LANG[g.key] || g.key, g.RESCUED, total(g)]);
+  $("#rate").replaceChildren(langs.length ? el("div", { className: "bars" }, ...langs.flatMap(([n, r, t]) => {
+    const p = Math.round(100 * r / t), text = `${n}: ${r} rescued of ${t} contacted`;
+    return [el("span", {}, n), el("div", { className: "stack", tabIndex: 0, role: "img", "aria-label": text, ...tip(text) }, el("div", { style: `background:var(--RESCUED);width:${p}%;border-radius:0 4px 4px 0` })), el("span", { className: "num" }, p + "%")];
+  })) : el("p", { className: "soft" }, "No contacted shipments yet."));
+  const e = m.estimate;
+  $("#money").replaceChildren(table(["", "₹"], [[`${m.rescued} rescued × ₹${e.rto_cost_inr} return cost`, rupees(e.gross_inr)], [`Messages at ₹${e.message_cost_inr} each`, rupees(-e.messages_inr)], ["AI", rupees(-e.ai_inr)], ["Voice calls", rupees(-e.calls_inr)], ["Estimated saving", rupees(e.net_inr)]], true),
+    el("p", { className: "small soft" }, "An estimate, not a measured result. It assumes each confirmed attempt avoids one return, and prices the simulated messages as if they were sent on WhatsApp."));
+}
+drawOne(null); showSignIn();
+</script>
+</body>
+</html>

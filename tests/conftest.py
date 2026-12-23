@@ -1,4 +1,4 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from cryptography.fernet import Fernet
@@ -11,6 +11,7 @@ from app.ingest import Ingestor
 from app.llm import LanguageModel
 from app.operations import IST, OperationService
 from app.tenants import TMSGateway
+from app.voice_fallback import VoiceFallback
 from tests.fake_tms import FakeTMS
 
 TODAY = date(2026, 12, 23)  # a Wednesday: the window is Wed-Sat
@@ -34,6 +35,8 @@ class Rig:
         self.hour = 9
         self.brands = BrandDirectory()
         self.llm_transport = None
+        self.voice_transport = None
+        self.minutes = 0
         self.start()
         self.tenant = self.gateway.register("tms_test_key")
         self.conversation = None
@@ -48,9 +51,10 @@ class Rig:
                                     sleep=no_sleep)
         self.ingestor = Ingestor(self.db, self.cipher, self.gateway)
         self.llm = LanguageModel(self.settings, self.db, self.llm_transport)
+        self.voice = VoiceFallback(self.settings, self.voice_transport)
         self.agent = Agent(self.db, self.cipher, self.gateway, self.ops, self.ingestor, self.settings,
-                           self.brands, self.llm,
-                           now=lambda: datetime.combine(self.today, time(self.hour), IST))
+                           self.brands, self.llm, self.voice,
+                           now=lambda: datetime.combine(self.today, time(self.hour), IST) + timedelta(minutes=self.minutes))
 
     def restart(self, seconds_later=120):
         self.db.close()

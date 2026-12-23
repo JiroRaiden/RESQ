@@ -4,11 +4,28 @@
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -m "not live"            # offline, about 13 seconds
+pytest -n 4 -m "not live"       # offline, about 7 seconds
 RESQ_LIVE_TMS=1 pytest -m live  # real sandbox, about 3 minutes because of the rate limit
 ```
 
 Live tests create their own free sandbox tenants. They need no key.
+
+## Phase 5 results (23 Dec 2026)
+
+| Suite | Tests | Result |
+|---|---|---|
+| `test_follow_up.py`: one reminder, night hours, voice fallback, both providers | 26 | Passed |
+| `test_takeover.py`: ownership, waiting for writes, operator bookings, resume | 10 | Passed |
+| `test_console.py`: access, statuses, metrics, masking, simulator | 19 | Passed |
+| Earlier suites | 686 | Passed |
+| **Offline total** | **741** | **Passed** |
+| Live suites, repeated | 24 | Passed |
+
+**In a browser.** The page was driven in Chrome against the live sandbox: five test customers, a booking, a return, a STOP, a reminder, a takeover, a manual reply and a booking by the operator. Layout was checked at 1440, 1366, 900 and 390 pixels wide, and in dark mode. There were no script errors, and HTML typed by a customer appeared as plain text.
+
+**Removed protections.** Eight were removed one at a time. Six were noticed. Two were not: no reminder after a booking, and a local session used from another machine. Tests were added and both removals now fail.
+
+**Not tested.** No real Twilio or Exotel call was placed: requests were checked against a simulated provider, built from the providers' documentation. No screen reader was used. With 2,000 live failed deliveries loaded, the queue and the metrics each answered in about 25 ms; 2,000 *conversations* were not tried.
 
 ## Phase 4 results (23 Dec 2026, Python 3.13)
 

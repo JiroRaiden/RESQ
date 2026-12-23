@@ -47,6 +47,29 @@ class Settings(BaseSettings):
     brands_file: str = ""
     support_contact: str = ""  # shown to customers only when set
     max_misses: int = Field(3, ge=1)
+    # Operations console. Without a password it answers only requests from this machine.
+    console_password: str = Field("", repr=False)
+    tms_api_key: str = Field("", repr=False)  # the desk's own TMS account
+    poll_interval_s: float = Field(120.0, ge=0)  # 0 turns NDR polling off
+    enable_simulator: bool = True
+    contact_hours: tuple[int, int] = (9, 21)  # IST; reminders and calls wait outside these
+
+    # Used only for the savings estimate.
+    rto_cost_inr: float = Field(175.0, ge=0)
+    message_cost_inr: float = Field(0.145, ge=0)
+    call_cost_inr: float = Field(0.0, ge=0)
+
+    # Voice fallback needs this switch and the brand's own voice_fallback.
+    voice_enabled: bool = False
+    voice_provider: Literal["simulator", "twilio", "exotel"] = "simulator"
+    voice_from: str = ""
+    voice_account: str = ""
+    voice_key: str = Field("", repr=False)  # Exotel only
+    voice_token: str = Field("", repr=False)
+    voice_api_base: str = ""  # overrides the provider's default address
+    voice_exotel_app: str = ""  # id of the Exotel call flow
+    public_url: str = ""  # needed for key presses on Twilio calls
+
     enable_eval_hooks: bool = Field(False, validation_alias="ENABLE_EVAL_HOOKS")
 
     @property
@@ -72,6 +95,8 @@ class BrandConfig(BaseModel):
     allow_rto: bool = True
     escalate_on: tuple[Literal["fraud", "uncertain_order", "discount"], ...] = ("fraud", "uncertain_order")
     reminder_after_minutes: int = Field(120, ge=1)
+    # Wait after the reminder, and again after a voice call, before a person takes over.
+    handoff_after_minutes: int = Field(120, ge=1)
     voice_fallback: bool = False
 
     def allows(self, action: Permission) -> bool:

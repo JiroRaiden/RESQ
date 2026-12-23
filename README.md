@@ -41,7 +41,7 @@ Open <http://localhost:8000> and enter your name. No keys are needed: on first u
 | Operations console | Queue, filters, metrics, chat, timeline, one-click takeover, manual replies and bookings |
 | Silence | One reminder, then a person. An optional voice call can come between them; it is off by default |
 
-What is unfinished or unproven is listed in [implementation status](docs/implementation-status.md). The main points: no real WhatsApp channel, no real LLM or phone provider has been connected, and Hindi and Tamil wording needs a native reviewer.
+What is unfinished or unproven is listed in [implementation status](docs/implementation-status.md). The main points: no real WhatsApp channel or phone provider has been connected, Gemini runs on a free key and has read one message on the live site so far, and Hindi and Tamil wording needs a native reviewer.
 
 ## Architecture
 

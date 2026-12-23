@@ -69,7 +69,8 @@ Updating restarts RESQ for a few seconds. Conversations continue where they were
 |---|---|
 | Installation with `setup.sh` | RESQ running |
 | Console opened in a browser over HTTPS, and signed in | Worked |
-| `deploy/check.py` against the public address, live TMS | All 6 checks passed. **It was run on the server itself**, not from another machine |
+| `deploy/check.py` against the public address, live TMS | All 6 checks passed. **It was run on the server itself**, not from another machine, and before Gemini was connected. It has not been repeated since |
+| Gemini, after the update, one message in the simulator | "I'm back from my trip on Friday, anytime after lunch works" was read back as Friday 25 December, **afternoon**. The rules alone read it as morning, so Gemini must have answered. The usage count and the failure log have not been read, so how often it answers in time is unknown |
 
 | Checked on 23 Dec 2026, on a development machine | Result |
 |---|---|

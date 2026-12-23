@@ -124,7 +124,7 @@ The second call answers only after any TMS write has been confirmed, reconciled 
 pytest -n 4 -m "not live"          # offline, about 15 seconds
 RESQ_LIVE_TMS=1 pytest -n 4 -m live   # real sandbox, about 90 seconds
 python -m eval.run_eval            # 300 pilot conversations
-python -m eval.compare_llms        # compare LLM providers; needs their keys
+python -m eval.compare_llms        # measure LLM providers; needs their keys. Free Gemini key: add --free-tier
 python3 deploy/check.py https://your.domain   # a running deployment, against the real TMS
 ```
 

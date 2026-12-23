@@ -37,7 +37,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 | Feature | What is missing |
 |---|---|
 | LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers only. RESQ works without them |
-| LLM provider comparison | Built; rules-only baseline measured. No real model has been run. See [llm-comparison.md](llm-comparison.md) |
+| LLM provider comparison | Built; rules-only baseline measured. No real model has been run. The first run will be Gemini only, so Anthropic stays unmeasured. See [llm-comparison.md](llm-comparison.md) |
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
 | Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
@@ -53,7 +53,8 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 
 | Item | Needed |
 |---|---|
-| LLM comparison and choice | A Gemini key and a Claude key |
+| Gemini measurement | A Gemini key. A free one is enough for Flash-Lite; 3.8 Flash needs billing or about ten days |
+| Comparison with Anthropic | A Claude key. Left out for now by decision |
 | Real WhatsApp messages and phone calls | Business accounts with the providers |
 
 ## Gates

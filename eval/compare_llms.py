@@ -2,15 +2,21 @@
 
     python -m eval.compare_llms --dry-run        # rules only; needs no key and sends nothing
     python -m eval.compare_llms                  # every model in eval/llm_models.json that has a key
+    python -m eval.compare_llms --free-tier      # the same, at the pace a free key allows
     python -m eval.compare_llms --ratings eval/results/llm_replies_to_rate.csv   # after people have rated
 
 Keys are read from GEMINI_API_KEY and ANTHROPIC_API_KEY, in the environment or in .env. They are
 never printed or saved. A full run sends 192 short requests to each model.
+
+Each answer is saved as it arrives. If a provider's request limit or a lost connection stops a
+model, run the same command again later: only the missing answers are asked for. A model is scored
+once it has been asked everything.
 """
 
 import argparse
 import asyncio
 import csv
+import hashlib
 import json
 import os
 import random
@@ -38,6 +44,8 @@ TRIES = 4
 LIMIT_S = Settings.model_fields["llm_timeout_s"].default  # RESQ stops waiting after this
 RESULTS = Path("eval/results")
 SHEET = RESULTS / "llm_replies_to_rate.csv"
+SAVED = RESULTS / "llm_answers.jsonl"
+MINUTE_LIMITS = 5  # this many limit replies in a row, each waited out, and the model is left for later
 
 # Reply writing is measured because it was asked for. RESQ itself sends reviewed templates only.
 WRITE = """You write one WhatsApp message for Dellivery, a parcel delivery company in India.
@@ -140,39 +148,128 @@ class Refused(Exception):
     """The provider rejects the key, the model or the request itself. Repeating will not help."""
 
 
+class Paused(Exception):
+    """A request limit or the connection stops the run. It says nothing about the model, so nothing is scored."""
+
+
+class Saved:
+    """Final answers on disk, found again by the exact request. A changed prompt or model is a new request."""
+
+    def __init__(self, path: Path | None = None):
+        self._path, self._answers = path, {}
+        if path and path.exists():
+            self._answers = {r["request"]: r["answer"] for r in load(str(path))}
+
+    def get(self, request: str) -> dict | None:
+        return self._answers.get(request)
+
+    def add(self, request: str, answer: dict) -> None:
+        self._answers[request] = answer
+        if self._path:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            with self._path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps({"request": request, "answer": answer}, ensure_ascii=False) + "\n")
+
+
+def read_limit(response: httpx.Response) -> tuple[bool, float | None]:
+    """Of a 429: whether waiting a minute is pointless, and the wait asked for in seconds.
+    Gemini names the exhausted quota in the body, and suggests short waits even for a daily one."""
+    asked = response.headers.get("retry-after", "")
+    pause = float(asked) if asked.isdigit() else None
+    delay = re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', response.text)
+    if pause is None and delay:
+        pause = float(delay[1])
+    exhausted = re.search(r'"quotaId":\s*"[^"]*PerDay|limit: 0\b', response.text)
+    return bool(exhausted) or (pause or 0) > 300, pause
+
+
 class Asker:
-    def __init__(self, entry: dict, key: str, transport: httpx.AsyncBaseTransport | None = None, wait_s: float = 2.0):
-        self.entry, self._key, self._wait = entry, key, wait_s
+    def __init__(self, entry: dict, key: str, transport: httpx.AsyncBaseTransport | None = None, wait_s: float = 2.0,
+                 limit_wait_s: float = 60.0, per_minute: float | None = None, saved: Saved | None = None):
+        self.entry, self._key, self._wait, self._limit_wait = entry, key, wait_s, limit_wait_s
         self._http = httpx.AsyncClient(timeout=30, transport=transport)
         self._slots = asyncio.Semaphore(3)
+        self._saved = saved or Saved()
+        self._gap = 60 / per_minute if per_minute else 0.0
+        self._next = 0.0        # when the next request may start
+        self._limits_in_a_row, self._limited_at = 0, 0.0
+        self._stopped: Exception | None = None
+        self.answered = 0
 
-    async def ask(self, system: str, content: str, schema: dict | None = None) -> dict:
-        """Temporary failures are repeated and counted. An unusable answer is final, as it is in RESQ."""
-        failures = []
-        async with self._slots:
-            for attempt in range(TRIES):
-                started = time.perf_counter()
-                try:
-                    answer = await ask(self._http, self.entry["provider"], model=self.entry["model"], key=self._key,
-                                       effort=self.entry["effort"], system=system, content=content, schema=schema)
-                    return {"text": answer.text, "in": answer.tokens_in, "out": answer.tokens_out,
-                            "seconds": time.perf_counter() - started, "failures": failures}
-                except ValueError as exc:
-                    return {"text": None, "invalid": str(exc), "seconds": time.perf_counter() - started, "failures": failures}
-                except httpx.HTTPStatusError as exc:
-                    status = exc.response.status_code
-                    failures.append(str(status))
-                    if status < 500 and status != 429:
-                        detail = exc.response.text[:300].replace(self._key, "[key]")
-                        raise Refused(f"refused with status {status}: {detail}") from None
-                    asked = exc.response.headers.get("retry-after", "")
-                    pause = float(asked) if asked.isdigit() else self._wait * 2**attempt
-                except httpx.HTTPError as exc:
-                    failures.append(type(exc).__name__)
-                    pause = self._wait * 2**attempt
-                if attempt < TRIES - 1:
-                    await asyncio.sleep(min(pause, 60))
-        return {"text": None, "seconds": None, "failures": failures}
+    async def ask_all(self, requests: list[tuple[str, str, dict | None]]) -> list[dict]:
+        """Every answer, or the reason the model stopped, once running requests have been saved."""
+        results = await asyncio.gather(*(self._ask_once(*r) for r in requests), return_exceptions=True)
+        for result in results:
+            if isinstance(result, BaseException):
+                raise result
+        return results
+
+    async def _ask_once(self, system: str, content: str, schema: dict | None) -> dict:
+        identity = [self.entry[k] for k in ("provider", "model", "effort")] + [system, content, schema]
+        request = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+        answer = self._saved.get(request)
+        if answer is None:
+            async with self._slots:
+                answer = await self._ask(system, content, schema)
+            self._saved.add(request, answer)
+        self.answered += 1
+        if self.answered % 20 == 0:
+            print(f"{self.entry['name']}: {self.answered} answers", file=sys.stderr)
+        return dict(answer)
+
+    async def _turn(self) -> None:
+        """Waits for this request's place, and longer if a limit was reported in the meantime."""
+        while not self._stopped and (wait := self._next - time.monotonic()) > 0:
+            await asyncio.sleep(wait)
+        if self._stopped:
+            raise self._stopped
+        self._next = time.monotonic() + self._gap
+
+    def _stop(self, reason: Exception) -> Exception:
+        self._stopped = self._stopped or reason
+        return self._stopped
+
+    async def _ask(self, system: str, content: str, schema: dict | None) -> dict:
+        """Temporary failures are repeated and counted. An unusable answer is final, as it is in RESQ.
+        Request limits are waited out: they count neither as failures nor as time."""
+        failures, limits, unreachable = [], 0, False
+        while len(failures) < TRIES:
+            await self._turn()
+            started, sent = time.perf_counter(), time.monotonic()
+            try:
+                answer = await ask(self._http, self.entry["provider"], model=self.entry["model"], key=self._key,
+                                   effort=self.entry["effort"], system=system, content=content, schema=schema)
+                self._limits_in_a_row = 0
+                return {"text": answer.text, "in": answer.tokens_in, "out": answer.tokens_out,
+                        "seconds": time.perf_counter() - started, "failures": failures, "limits": limits}
+            except ValueError as exc:
+                self._limits_in_a_row = 0
+                return {"text": None, "invalid": str(exc), "seconds": time.perf_counter() - started, "failures": failures, "limits": limits}
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if status == 429:
+                    limits += 1
+                    if sent >= self._limited_at:  # requests sent together meet the same limit once
+                        self._limits_in_a_row += 1
+                    self._limited_at = time.monotonic()
+                    exhausted, pause = read_limit(exc.response)
+                    if exhausted or self._limits_in_a_row >= MINUTE_LIMITS:
+                        raise self._stop(Paused("the provider's request limit is used up")) from None
+                    self._next = max(self._next, time.monotonic() + (self._limit_wait if pause is None else pause + self._gap))
+                    continue
+                if status < 500:
+                    detail = exc.response.text[:300].replace(self._key, "[key]")
+                    raise self._stop(Refused(f"refused with status {status}: {detail}")) from None
+                failures.append(str(status))
+                unreachable = False
+            except httpx.HTTPError as exc:
+                failures.append(type(exc).__name__)
+                unreachable = isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout))
+            if len(failures) < TRIES:
+                await asyncio.sleep(self._wait * 2 ** (len(failures) - 1))
+        if unreachable:
+            raise self._stop(Paused("no connection to the provider"))
+        return {"text": None, "seconds": None, "failures": failures, "limits": limits}
 
     async def aclose(self) -> None:
         await self._http.aclose()
@@ -190,8 +287,8 @@ def read_rules(rows: list[dict]) -> list[tuple[nlu.Understanding, str, bool]]:
 
 async def test_model(asker: Asker, rows: list[dict], rules: list) -> dict:
     entry = asker.entry
-    answers = await asyncio.gather(*(asker.ask(SYSTEM, prompt(masked, state=row["state"], today=TODAY), SCHEMA)
-                                     for row, (_, masked, _) in zip(rows, rules, strict=True)))
+    answers = await asker.ask_all([(SYSTEM, prompt(masked, state=row["state"], today=TODAY), SCHEMA)
+                                   for row, (_, masked, _) in zip(rows, rules, strict=True)])
     proposals = []
     for answer in answers:
         try:
@@ -200,8 +297,8 @@ async def test_model(asker: Asker, rows: list[dict], rules: list) -> dict:
             answer["invalid"] = "SCHEMA"
             proposals.append(None)
     jobs = [(name, must, figures, language) for name, must, _, figures in SITUATIONS for language in LANGUAGES]
-    written = await asyncio.gather(*(asker.ask(WRITE.format(language=LANGUAGES[language], script=SCRIPT[language]),
-                                               json.dumps({"must_say": must})) for _, must, _, language in jobs))
+    written = await asker.ask_all([(WRITE.format(language=LANGUAGES[language], script=SCRIPT[language]),
+                                    json.dumps({"must_say": must}), None) for _, must, _, language in jobs])
     scores = [score_proposal(row, p) for row, p in zip(rows, proposals, strict=True)]
     used = [as_used(row, u, p, ok) for row, p, (u, _, ok) in zip(rows, proposals, rules, strict=True)]
     seconds = sorted(a["seconds"] for a in answers if a["text"])
@@ -216,6 +313,7 @@ async def test_model(asker: Asker, rows: list[dict], rules: list) -> dict:
         "invalid_output": share("invalid" in a for a in answers),
         "never_answered": sum(a["text"] is None and "invalid" not in a for a in answers),
         "temporary_failures": sum(len(a["failures"]) for a in answers + written),
+        "waits_for_request_limits": sum(a["limits"] for a in answers + written),
         "seconds": {"median": round(median(seconds), 2), "p95": round(seconds[int(.95 * (len(seconds) - 1))], 2),
                     "over_limit": sum(s > LIMIT_S for s in seconds)} if seconds else None,
         "tokens_per_message": {"in": round(mean(a.get("in", 0) for a in answers)), "out": round(mean(a.get("out", 0) for a in answers))},
@@ -329,10 +427,13 @@ def table(report: dict) -> str:
     line("Replies without faults", "", lambda r: cell(r["replies_without_faults"]))
     line("Rs per 1,000 conversations, LLM reads all", "0", lambda r: ", ".join(f"{v['llm_reads_every_message']} {k}" for k, v in r["inr_per_1000_conversations"].items()))
     line("Rs per 1,000 conversations, as RESQ uses it", "0", lambda r: ", ".join(f"{v['only_when_rules_find_nothing']} {k}" for k, v in r["inr_per_1000_conversations"].items()))
+    for kind in ("not_measured", "unfinished", "refused"):
+        lines += [f"\n{name}: {kind.replace('_', ' ').upper()}, {reason}" for name, reason in report[kind].items()]
     return "\n".join(lines)
 
 
-async def compare(data: str, askers: list[Asker], prices: dict, usd_inr: float, turns: float) -> dict:
+async def compare(data: str, askers: list[Asker], prices: dict, usd_inr: float, turns: float,
+                  without_key: dict[str, str] | None = None) -> dict:
     rows = load(data)
     rules = read_rules(rows)
     alone = [score_rules(row, u) for row, (u, _, _) in zip(rows, rules, strict=True)]
@@ -342,10 +443,14 @@ async def compare(data: str, askers: list[Asker], prices: dict, usd_inr: float, 
         "misread": [row["id"] for row, ok, (u, _, _) in zip(rows, alone, rules, strict=True) if not ok and not u.has(Intent.UNCLEAR)]}}
     # All models run at the same time, so that network conditions are the same for each.
     results = await asyncio.gather(*(test_model(a, rows, rules) for a in askers), return_exceptions=True)
-    report["models"], report["refused"] = [], {}
+    report["models"], report["refused"], report["unfinished"] = [], {}, {}
+    report["not_measured"] = {name: f"{key} was not set" for name, key in (without_key or {}).items()}
     for asker, result in zip(askers, results, strict=True):
         if isinstance(result, Refused):
             report["refused"][asker.entry["name"]] = str(result)
+        elif isinstance(result, Paused):
+            total = len(rows) + len(SITUATIONS) * len(LANGUAGES)
+            report["unfinished"][asker.entry["name"]] = f"{asker.answered} of {total} answers, then {result}"
         elif isinstance(result, BaseException):
             raise result
         else:
@@ -353,7 +458,8 @@ async def compare(data: str, askers: list[Asker], prices: dict, usd_inr: float, 
     for result in report["models"]:
         add_cost(result, prices[result["name"]], usd_inr, turns)
     if report["models"]:
-        report["recommendation"] = recommend(report["models"], alone)
+        report["recommendation"] = recommend(report["models"], alone) | {
+            "not_compared": [*report["refused"], *report["unfinished"], *report["not_measured"]]}
     for result in report["models"]:
         del result["_understood"], result["_used"]
     return report
@@ -364,27 +470,33 @@ async def main() -> None:
     parser.add_argument("--data", default="eval/llm_heldout.jsonl")
     parser.add_argument("--models", default="eval/llm_models.json")
     parser.add_argument("--dry-run", action="store_true", help="measure the rules alone")
+    parser.add_argument("--free-tier", action="store_true", help="keep to the pace of a free key")
+    parser.add_argument("--fresh", action="store_true", help="forget saved answers and ask everything again")
     parser.add_argument("--ratings", help="summarise a rated sheet")
     args = parser.parse_args()
     if args.ratings:
         print(json.dumps(read_ratings(Path(args.ratings)), ensure_ascii=False, indent=1))
         return
     config = json.loads(Path(args.models).read_text("utf-8"))
-    keys = {**dotenv_values(".env"), **os.environ}
+    # utf-8-sig: Windows editors may put an invisible mark at the start of the file.
+    keys = {name: value.strip() for name, value in ({**dotenv_values(".env", encoding="utf-8-sig"), **os.environ}).items() if value}
     chosen = [] if args.dry_run else [m for m in config["models"] if keys.get(m["key"])]
-    for missing in sorted({m["key"] for m in config["models"]} - {m["key"] for m in chosen}):
-        print(f"Skipped: {missing} is not set" if not args.dry_run else f"Not used: {missing}", file=sys.stderr)
+    without_key = {} if args.dry_run else {m["name"]: m["key"] for m in config["models"] if m not in chosen}
+    if args.fresh:
+        SAVED.unlink(missing_ok=True)
     pilot = load("data/sample_conversations.jsonl")
     turns = sum(len(r["customer_turns"]) for r in pilot) / len(pilot)
-    askers = [Asker(m, keys[m["key"]]) for m in chosen]
+    saved = Saved(SAVED)
+    askers = [Asker(m, keys[m["key"]], per_minute=m.get("free_per_minute") if args.free_tier else None, saved=saved) for m in chosen]
     try:
-        report = await compare(args.data, askers, {m["name"]: m["usd_per_million"] for m in chosen}, config["usd_inr"], turns)
+        report = await compare(args.data, askers, {m["name"]: m["usd_per_million"] for m in chosen}, config["usd_inr"], turns, without_key)
     finally:
         for asker in askers:
             await asker.aclose()
     print(table(report))
-    for name, reason in report["refused"].items():
-        print(f"{name}: {reason}", file=sys.stderr)
+    if report["unfinished"]:
+        print("\nUnfinished models are not scored. Their answers are saved: run the same command again to continue. "
+              "Gemini's daily limits reset at midnight Pacific time.")
     if not report["models"]:
         return
     RESULTS.mkdir(parents=True, exist_ok=True)

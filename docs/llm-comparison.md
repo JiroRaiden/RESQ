@@ -1,6 +1,6 @@
 # Choosing an LLM provider
 
-**Status, 23 Dec 2026: no provider has been chosen, and no real model has been called.** The comparison is built and tested with simulated providers. It needs a Gemini key and a Claude key to run.
+**Status, 23 Dec 2026: no provider has been chosen, and no real model has been called.** The comparison is built and tested with simulated providers. Bishal decided to run it with **Gemini only** for now. **Anthropic has not been measured**, so a result from that run says whether Gemini improves on the rules, and nothing about how it compares with Claude.
 
 ## What the rules alone achieve
 
@@ -23,14 +23,30 @@ This is lower than the 78 to 93% in [evaluation.md](evaluation.md), because it c
 ```bash
 # in .env, which git ignores
 GEMINI_API_KEY=...
-ANTHROPIC_API_KEY=...
 
-python -m eval.compare_llms
+python -m eval.compare_llms --free-tier   # a free Gemini key
+python -m eval.compare_llms               # a paid key
 ```
 
-It sends 192 short, invented messages to each model and takes a few minutes. Results go to `eval/results/`, without keys. Run it from the place where RESQ will be hosted if you can, because latency depends on distance.
+Every model whose key is set is measured; the results name the others as not measured. For the Claude models, add `ANTHROPIC_API_KEY`.
 
-Use a paid Gemini key. Google may use free-tier content to improve its products, which is unsuitable for customer messages, and free limits may slow the test.
+It sends 192 short, invented messages to each model. Results go to `eval/results/`, without keys. Run it from the place where RESQ will be hosted if you can, because latency depends on distance.
+
+### With a free Gemini key
+
+Google shows the limits of a project only in AI Studio. Third parties [reported](https://www.scriptbyai.com/gemini-api-free-tier-limits/) these in December 2026:
+
+| Model | Requests a minute | Requests a day | A full run of 192 |
+|---|---|---|---|
+| `gemini-3.5-flash-lite` | 10 to 15 | 500 | About 20 minutes |
+| `gemini-3.8-flash` | 5 | **20** | **About 10 days**, or minutes with billing on |
+
+- `--free-tier` keeps to 10 and 5 requests a minute. A limit reply is waited out. It counts neither as a failure of the model nor as latency; the number of waits is reported.
+- When the daily limit is used up or the connection is lost, that model stops and is listed as **unfinished, without a score**. Every answer is already saved in `eval/results/llm_answers.jsonl`. Run the same command again to ask only for the missing ones. `--fresh` starts over.
+- An invalid answer, or a server error on four tries, is saved too. A rerun gives no second chance.
+- Free-tier latency may differ from paid latency. Measure again with a paid key before relying on it.
+- Each run writes a new rating sheet, so have replies rated only after the last run.
+- Google may use free-tier content to improve its products. That is acceptable for these invented messages and **not for customer messages**: RESQ needs a paid key before it uses Gemini with customers.
 
 ## Models
 

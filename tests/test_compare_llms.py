@@ -117,7 +117,7 @@ async def test_complete_run_with_both_providers(tmp_path):
 
 
 async def test_failures_are_counted_and_not_hidden(tmp_path):
-    busy = c.Asker(ENTRIES[0], "k", provider("gemini", fail_first=[429, 500]), wait_s=0)
+    busy = c.Asker(ENTRIES[0], "k", provider("gemini", fail_first=[503, 500]), wait_s=0)
     broken = c.Asker(ENTRIES[1], "k", provider("anthropic", text="sorry, no JSON"), wait_s=0)
     first, second = (await run(tmp_path, [busy, broken]))["models"]
     assert first["temporary_failures"] == 2 and first["understood"]["correct"] == 1
@@ -130,6 +130,88 @@ async def test_a_refused_key_is_reported_without_showing_it(tmp_path):
     report = await run(tmp_path, [bad, good])
     assert "401" in report["refused"]["G"] and "secret-key" not in json.dumps(report)
     assert [r["name"] for r in report["models"]] == ["A"]  # the other provider is still measured
+
+
+def limit_reply(quota, delay="0s"):
+    return httpx.Response(429, json={"error": {"status": "RESOURCE_EXHAUSTED", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [{"quotaId": quota}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay}]}})
+
+
+PER_MINUTE = "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"
+PER_DAY = "GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+
+
+@pytest.mark.parametrize("response,expected", [
+    (limit_reply(PER_MINUTE, "34.5s"), (False, 34.5)), (limit_reply(PER_DAY, "34s"), (True, 34)),
+    (httpx.Response(429, text="Quota exceeded, limit: 0, model: x"), (True, None)), (httpx.Response(429, text="limit: 05"), (False, None)),
+    (httpx.Response(429, headers={"retry-after": "7"}), (False, 7)), (httpx.Response(429, headers={"retry-after": "3600"}), (True, 3600)),
+    (httpx.Response(429, text="<html>"), (False, None))])
+def test_reading_a_limit_reply(response, expected):
+    assert c.read_limit(response) == expected
+
+
+def limited(allowed, reply):
+    """A provider that answers `allowed` requests, then only sends `reply`. Counts what it received."""
+    inner, seen = provider("gemini"), []
+
+    def handle(request):
+        seen.append(request)
+        if len(seen) > allowed:
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+        return inner.handler(request)
+    return httpx.MockTransport(handle), seen
+
+
+async def test_a_minute_limit_is_waited_out_and_is_not_a_failure(tmp_path):
+    inner, replies = provider("gemini"), [limit_reply(PER_MINUTE, "0.2s")] * 3
+    transport = httpx.MockTransport(lambda request: replies.pop() if replies else inner.handler(request))
+    model = (await run(tmp_path, [c.Asker(ENTRIES[0], "k", transport)]))["models"][0]
+    assert model["waits_for_request_limits"] == 3 and model["temporary_failures"] == model["never_answered"] == 0
+    assert model["understood"]["correct"] == 1 and model["seconds"]["p95"] < .15  # the wait is not latency
+
+
+@pytest.mark.parametrize("reply,reason,most", [
+    (limit_reply(PER_DAY, "34s"), "request limit", 13), (httpx.Response(429), "request limit", 25),
+    (httpx.ConnectError("offline"), "no connection", 22)])
+async def test_a_stopped_model_is_not_scored_and_continues_later(tmp_path, reply, reason, most):
+    path = tmp_path / "saved.jsonl"
+    transport, seen = limited(10, reply)
+    asker = c.Asker(ENTRIES[0], "secret-key", transport, wait_s=0, limit_wait_s=0, saved=c.Saved(path))
+    report = await run(tmp_path, [asker, c.Asker(ENTRIES[1], "k", provider("anthropic"))])
+    assert "10 of 33" in report["unfinished"]["G"] and reason in report["unfinished"]["G"] and len(seen) <= most
+    assert [m["name"] for m in report["models"]] == ["A"] and report["recommendation"]["not_compared"] == ["G"]
+    assert "G: UNFINISHED" in c.table(report) and "secret-key" not in path.read_text("utf-8")
+
+    transport, seen = limited(99, reply)
+    report = await run(tmp_path, [c.Asker(ENTRIES[0], "k", transport, saved=c.Saved(path))])
+    assert len(seen) == 23 and report["models"][0]["understood"]["correct"] == 1 and not report["unfinished"]
+
+
+async def test_saved_failures_stay_and_a_changed_question_is_asked_again(tmp_path):
+    path = tmp_path / "saved.jsonl"
+    await c.Asker(ENTRIES[0], "k", provider("gemini", fail_first=[500] * 4), wait_s=0, saved=c.Saved(path)).ask_all([("s", "q", None)])
+    transport, seen = limited(99, None)
+    again = c.Asker(ENTRIES[0], "k", transport, saved=c.Saved(path))
+    answers = await again.ask_all([("s", "q", None), ("s", "changed", None)])
+    assert answers[0]["text"] is None and answers[1]["text"] and len(seen) == 1  # no second chance after a real failure
+
+
+async def test_the_pace_of_a_free_key_is_kept():
+    asker = c.Asker(ENTRIES[0], "k", provider("gemini"), per_minute=1200)
+    started = c.time.monotonic()
+    await asker.ask_all([("s", str(i), None) for i in range(7)])
+    assert c.time.monotonic() - started >= .3
+
+
+async def test_a_model_without_a_key_is_named_as_not_measured(tmp_path):
+    data = tmp_path / "d.jsonl"
+    data.write_text(json.dumps(ROW), "utf-8")
+    report = await c.compare(str(data), [c.Asker(ENTRIES[0], "k", provider("gemini"))], {"G": {"now": [1, 10]}}, 100, 2, {"A": "ANTHROPIC_API_KEY"})
+    assert "A: NOT MEASURED, ANTHROPIC_API_KEY was not set" in c.table(report)
+    assert report["recommendation"]["not_compared"] == ["A"]
 
 
 def test_rating_sheet_hides_the_authors_and_reads_back(tmp_path):

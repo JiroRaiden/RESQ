@@ -2,9 +2,9 @@
  "usd_inr": 92.38,
  "checked": "2026-12-23",
  "models": [
-  {"name": "Gemini 3.8 Flash", "provider": "gemini", "model": "gemini-3.8-flash", "effort": "low", "key": "GEMINI_API_KEY",
+  {"name": "Gemini 3.8 Flash", "provider": "gemini", "model": "gemini-3.8-flash", "effort": "low", "key": "GEMINI_API_KEY", "free_per_minute": 5,
    "usd_per_million": {"until 31 Dec 2026": [0.75, 3.75], "from 1 Jan 2027": [1.50, 7.50]}},
-  {"name": "Gemini 3.5 Flash-Lite", "provider": "gemini", "model": "gemini-3.5-flash-lite", "effort": "low", "key": "GEMINI_API_KEY",
+  {"name": "Gemini 3.5 Flash-Lite", "provider": "gemini", "model": "gemini-3.5-flash-lite", "effort": "low", "key": "GEMINI_API_KEY", "free_per_minute": 10,
    "usd_per_million": {"now": [0.30, 2.50]}},
   {"name": "Claude Haiku 5.5", "provider": "anthropic", "model": "claude-haiku-5-5", "effort": "low", "key": "ANTHROPIC_API_KEY",
    "usd_per_million": {"now": [0.10, 0.50]}},

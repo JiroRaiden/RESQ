@@ -54,7 +54,6 @@ Updated 23 Dec 2026, after Phase 7. "Completed" means built and covered by passi
 | Item | Needed |
 |---|---|
 | AWS deployment | An AWS account. None has been attempted |
-| Public GitHub repository | Created by Bishal |
 | LLM comparison and choice | A Gemini key and a Claude key |
 | Real WhatsApp messages and phone calls | Business accounts with the providers |
 

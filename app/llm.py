@@ -123,7 +123,8 @@ class LanguageModel:
             self._record(answer, conversation_id)
             return Proposal.read(answer.text)
         except (httpx.HTTPError, TimeoutError, ValueError) as exc:
-            log.warning("llm unavailable or invalid error=%s", type(exc).__name__)
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else "-"
+            log.warning("llm unavailable or invalid error=%s status=%s", type(exc).__name__, status)
             return None
 
     def _record(self, answer: Answer, conversation_id: str) -> None:

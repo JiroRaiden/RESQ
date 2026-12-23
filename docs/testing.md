@@ -16,7 +16,7 @@ Live tests create their own free sandbox tenants. They need no key.
 
 ## LLM reading almost every message (23 Dec 2026)
 
-The offline suite now has **1,626 tests, all passing**; the 24 live tests passed again, without an LLM. The LLM is simulated in all of them.
+The offline suite now has **1,627 tests, all passing**; the 24 live tests passed again, without an LLM. The LLM is simulated in all of them.
 
 - The 300 pilot and 181 further conversations are replayed with an LLM that names one meaning per message, as the real one must. The first run lost an insult in 6 of the 300; abuse now stays with the rules.
 - Wrong labels: none of the 18 books against a customer who objects. This test found that a wrong "confirm" could book when the rules understood nothing. A write now needs both.

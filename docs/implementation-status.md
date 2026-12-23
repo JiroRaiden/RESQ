@@ -37,7 +37,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 | Feature | What is missing |
 |---|---|
 | LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers; the Gemini one also with a real model in the comparison. It reads almost every message; a write needs the rules to see the yes too. No whole conversation has been held with a real model, and the live site runs without one |
-| LLM provider comparison | Gemini 3.5 Flash-Lite measured on a free key, provisional: too slow for the limit set in advance. Gemini 3.8 Flash unfinished, Anthropic not measured, no provider chosen. See [llm-comparison.md](llm-comparison.md) |
+| LLM provider comparison | Final for now: Gemini 3.5 Flash-Lite on a free key, chosen for the demonstration although it was too slow for the limit set in advance. Gemini 3.8 Flash unfinished, Anthropic not measured. See [llm-comparison.md](llm-comparison.md) |
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
 | Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
@@ -53,7 +53,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 
 | Item | Needed |
 |---|---|
-| Final Gemini measurement | A paid Gemini key, for a fair latency and for 3.8 Flash |
+| Gemini for real customers | A paid Gemini key and a new latency measurement; also needed to finish 3.8 Flash |
 | Comparison with Anthropic | A Claude key. Left out for now by decision |
 | Real WhatsApp messages and phone calls | Business accounts with the providers |
 

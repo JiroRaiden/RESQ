@@ -173,6 +173,17 @@ async def test_yes_with_the_same_day_books_once_and_with_another_day_asks_again(
 
 # Failure
 
+async def test_the_log_tells_a_used_up_limit_from_a_wrong_key_without_showing_it(rig, caplog):
+    rig.settings = rig.settings.model_copy(update=LLM | {"llm_api_key": "secret-key"})
+    for status in (429, 403):
+        rig.llm_transport = httpx.MockTransport(lambda r, s=status: httpx.Response(s, text="secret-key"))
+        rig.start()
+        await rig.open()
+        assert await rig.say("sometime when it suits")
+        assert f"status={status}" in caplog.text
+    assert "secret-key" not in caplog.text and "suits" not in caplog.text
+
+
 @pytest.mark.parametrize("answer", [lambda m: asyncio.sleep(5, {}), lambda m: {"intent": "book it"}, lambda m: "no JSON"])
 async def test_a_slow_or_broken_llm_leaves_the_rules_in_charge(rig, tms, answer):
     seen = connect(rig, answer)

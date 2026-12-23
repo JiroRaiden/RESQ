@@ -31,6 +31,25 @@ One server is a requirement, not a starting point. The TMS rate limiter and the 
 - `ENABLE_EVAL_HOOKS=true` is set by the script. These routes have no login, because the contract has none; each caller brings a TMS key. Turn them off after the event.
 - All console users share one password.
 
+## Connecting Gemini
+
+Add these to `deploy/.env`, then run `sudo deploy/setup.sh your.domain` again:
+
+```bash
+RESQ_LLM_PROVIDER=gemini
+RESQ_LLM_MODEL=gemini-3.5-flash-lite
+RESQ_LLM_API_KEY=...
+```
+
+A free key is for made-up customers only: Google may use what is sent. To see whether Gemini answers, send a message such as "anytime after lunch on Friday" in the simulator, then:
+
+```bash
+sudo docker compose -f deploy/compose.yaml exec resq python -c "import sqlite3; print(sqlite3.connect('/data/resq.db').execute('SELECT model, COUNT(*) FROM llm_usage GROUP BY model').fetchall())"
+sudo docker compose -f deploy/compose.yaml logs resq | grep "llm unavailable"
+```
+
+The first counts answers received. The second lists failures: status 429 is a used-up limit, 400 or 403 usually a wrong key, `TimeoutError` a late answer. RESQ hides all of them from customers by using the rules, so a wrong key is easy to miss.
+
 ## Running it
 
 | Task | Command, from the repository folder |

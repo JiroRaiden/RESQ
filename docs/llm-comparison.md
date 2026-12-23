@@ -1,8 +1,13 @@
 # Choosing an LLM provider
 
-**Status, 23 Dec 2026: no provider has been chosen.** One model, Gemini 3.5 Flash-Lite, has been measured on a free key. By Bishal's decision the run was **Gemini only**. **Anthropic has not been measured**, so nothing here says how Gemini compares with Claude.
+**Status, 23 Dec 2026: Bishal chose Gemini 3.5 Flash-Lite on a free key, for the demonstration with made-up customers only.** The free-tier run below is the final comparison; there will be no paid run for now. What that leaves open:
 
-## Provisional result, free Gemini key
+- **It is a decision against the rule set in advance**, which says "rules only", because the model was too slow. The reason to accept that here: a late answer costs at most 6 seconds of waiting, then RESQ uses the rules alone. Even with the late answers left out, the result was 142 of 160 against 88.
+- **It is not a comparison of providers.** Anthropic was not measured and Gemini 3.8 Flash did not finish. Nothing here says Flash-Lite is the best choice, only that it improves on the rules.
+- **It is not a choice for real customers.** That needs a paid key, because Google may use free-tier content, and a new latency measurement.
+- **Free limits are small**: reportedly 10 to 15 requests a minute and 500 a day. Above them RESQ uses the rules alone.
+
+## Final result, free Gemini key
 
 Run by Bishal from a home PC in India on 23 Dec 2026. The answers are in [`llm_comparison_free_tier.json`](../eval/results/llm_comparison_free_tier.json).
 
@@ -22,7 +27,7 @@ Run by Bishal from a home PC in India on 23 Dec 2026. The answers are in [`llm_c
 | Replies without faults | | 28 of 32 |
 | ₹ per 1,000 conversations: reads all / as used then | 0 | 33.62 / 9.65 |
 
-- **The choice rule says "rules only"**, because the slowest 5% took longer than the 6-second limit set in advance. The limit stays as it is. The requests used a free key and a home connection, so latency needs measuring again with a paid key.
+- **The choice rule says "rules only"**, because the slowest 5% took longer than the 6-second limit set in advance. The limit stays as it is. The requests used a free key and a home connection; latency from the server was not measured.
 - **Speed now costs more than understanding.** RESQ drops an answer after 6 seconds and uses the rules' reading. 24 answers (15%) were that late, which costs 14 correct readings. Only the 142 takes this into account.
 - **142 is still slightly generous.** The 14 failed requests were repeated in the test, while RESQ asks only once. The file does not say which messages they belong to; the script now records that and counts them as not answered.
 - **Two messages were misunderstood**, both Hindi: "around twelve in the day" as morning instead of afternoon, and "some day next week, not sure yet" as not knowing who ordered.
@@ -135,7 +140,7 @@ Fixed before any model was called:
 
 ## Limits
 
-- **Claude wrote the messages and the expected answers, and Claude is one of the candidates.** This may favour it. Before the final decision, have native speakers check `eval/llm_heldout.jsonl`, or run `--data` with real messages.
+- **Claude wrote the messages and the expected answers, and Claude is one of the candidates.** This may favour it. Before using an LLM with real customers, have native speakers check `eval/llm_heldout.jsonl`, or run `--data` with real messages.
 - 160 messages separate large differences, not small ones: 40 per language is a rough guide.
 - The messages must not be used to improve the prompt or the rules, or they stop being a fair test.
 

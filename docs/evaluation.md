@@ -82,5 +82,5 @@ These are scripted customers who always answer. Real customers often do not, so 
 ## What would improve the score
 
 1. Real customer messages, labelled by Ritu's team.
-2. An LLM for messages the rules cannot read. The connection exists and is untested with a real provider. It would help where the rules find nothing, not where they misread.
+2. An LLM for messages the rules cannot read. It is now built to read almost every message, and one Gemini model has been measured on single messages, not on whole conversations: [llm-comparison.md](llm-comparison.md).
 3. A native speaker's review of Hindi and Tamil.

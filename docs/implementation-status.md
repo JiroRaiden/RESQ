@@ -36,7 +36,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 
 | Feature | What is missing |
 |---|---|
-| LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers; the Gemini one also with a real model in the comparison. The live site runs without an LLM |
+| LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers; the Gemini one also with a real model in the comparison. It reads almost every message; a write needs the rules to see the yes too. No whole conversation has been held with a real model, and the live site runs without one |
 | LLM provider comparison | Gemini 3.5 Flash-Lite measured on a free key, provisional: too slow for the limit set in advance. Gemini 3.8 Flash unfinished, Anthropic not measured, no provider chosen. See [llm-comparison.md](llm-comparison.md) |
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |

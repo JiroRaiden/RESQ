@@ -14,9 +14,20 @@ Live tests create their own free sandbox tenants. They need no key.
 
 `deploy/check.py` passed 6 of 6 against <https://13-126-32-252.sslip.io> and the live TMS: health, two access checks, a Hinglish booking, a Tamil opt-out and an English return, each recorded once. It was run on the server itself. See [deployment.md](deployment.md).
 
+## LLM reading almost every message (23 Dec 2026)
+
+The offline suite now has **1,623 tests, all passing**; the 24 live tests passed again, without an LLM. The LLM is simulated in all of them.
+
+- The 300 pilot and 181 further conversations are replayed with an LLM that names one meaning per message, as the real one must. The first run lost an insult in 6 of the 300; abuse now stays with the rules.
+- Wrong labels: none of the 18 books against a customer who objects. This test found that a wrong "confirm" could book when the rules understood nothing. A write now needs both.
+- Slow and invalid answers leave the rules in charge. STOP, a bare yes and addresses are not sent.
+- Five protections were removed one at a time; the tests failed each time.
+
+**Not tested:** a whole conversation with a real LLM.
+
 ## LLM provider work (23 Dec 2026)
 
-The offline suite now has **1,034 tests, all passing**, 14 of them for request limits, lost connections and continuing an interrupted comparison. The new ones cover each provider's request and response format, one conversation held through all three providers with settings as the only change, and the comparison script. Providers were simulated from their documentation: **no test calls a real model**. The first real run is in [llm-comparison.md](llm-comparison.md).
+The offline suite then had **1,034 tests, all passing**, 14 of them for request limits, lost connections and continuing an interrupted comparison. The new ones cover each provider's request and response format, one conversation held through all three providers with settings as the only change, and the comparison script. Providers were simulated from their documentation: **no test calls a real model**. The first real run is in [llm-comparison.md](llm-comparison.md).
 
 ## Phase 7 results (23 Dec 2026)
 

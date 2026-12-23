@@ -13,11 +13,11 @@ Run by Bishal from a home PC in India on 23 Dec 2026.
 | Invented a date or slot | | 0 |
 | **Understood completely, LLM reads every message** | 88 of 160 (55%) | **158 of 160 (98.8%)** |
 | - English / Hindi / Hinglish / Tamil, of 40 each | 19 / 26 / 26 / 17 | 40 / 38 / 40 / 40 |
-| **As RESQ uses it today: rules, then LLM** | 88 of 160 (55%) | **131 of 160 (81.9%)** |
+| **As RESQ used it then: LLM only where the rules found nothing** | 88 of 160 (55%) | **131 of 160 (81.9%)** |
 | Invalid output | | 0 of 160 |
 | Seconds, median / slowest 5% | | 1.44 / **8.49** |
 | Replies without faults | | 30 of 32 |
-| ₹ per 1,000 conversations: reads all / as used today | 0 | 33.62 / 9.65 |
+| ₹ per 1,000 conversations: reads all / as used then | 0 | 33.62 / 9.65 |
 
 - **The choice rule says "rules only"**, because the slowest 5% took longer than the 6-second limit set in advance. The limit stays as it is. The requests used a free key and a home connection, so latency needs measuring again with a paid key.
 - **The scores ignore the time limit.** In RESQ, an answer after 6 seconds is dropped and the rules' reading is used, so with this latency at least 8 of the 160 answers would have been lost.
@@ -26,7 +26,7 @@ Run by Bishal from a home PC in India on 23 Dec 2026.
 
 ### Why 81.9% and not 98.8%
 
-RESQ asks the LLM only when the rules find **nothing**. That was 46 messages, and afterwards all of them were right. On 29 others the rules found **something wrong or incomplete**, so the LLM was never asked:
+RESQ asked the LLM only when the rules found **nothing**. That was 46 messages, and afterwards all of them were right. On 29 others the rules found **something wrong or incomplete**, so the LLM was never asked:
 
 | What the rules did | Messages | Example |
 |---|---|---|
@@ -36,7 +36,15 @@ RESQ asks the LLM only when the rules find **nothing**. That was 46 messages, an
 | Wrong time of day | 2 | "anytime after lunch" read as morning |
 | Missed the day | 1 | Friday, in Tamil written with Roman letters |
 
-Asking about every message is not enough by itself. RESQ lets an LLM only fill gaps, so the wrong reading would stay: a simulated LLM that is always right still leaves 6 messages wrong and 12 with contradictory meanings. The LLM's reading would have to replace the rules' reading of intent, day and time. This is a routing decision and has not been made. The rules were not changed, because these messages must stay unseen.
+The rules were not changed, because these messages must stay unseen.
+
+### What changed as a result
+
+On 23 Dec 2026 Bishal decided that the LLM should read almost every message. It now also **replaces** the rules' reading of intent, day and time instead of only filling gaps. Details are in [architecture.md](architecture.md).
+
+- An LLM that is always right would now reach 158 of 160 (it is asked about 158). One of the two misses is deliberate: an unusual Tamil yes that only the LLM understands. RESQ asks again, because a write needs the rules to see the yes too.
+- **How Flash-Lite scores this way has not been measured.** The 81.9% above is from before the change. The comparison now scores the new way, and counts answers after 6 seconds as not used.
+- The cost is close to the "reads all" figure.
 
 ## What the rules alone achieve
 
@@ -50,7 +58,7 @@ The comparison uses 160 new messages, 40 in each language, that RESQ's rules had
 | Hinglish | 26 of 40 |
 | Tamil | 17 of 40 |
 
-On 46 messages the rules found nothing, so RESQ would ask the LLM. On 29 others they read something incomplete or wrong, for example "nahi" as a no. RESQ does not ask the LLM about those today.
+On 46 messages the rules found nothing. On 29 others they read something incomplete or wrong, for example "nahi" as a no.
 
 This is lower than the 78 to 93% in [evaluation.md](evaluation.md), because it counts single messages. Whole conversations give the customer a second chance, and nothing is booked without a yes.
 
@@ -105,7 +113,7 @@ Prices were checked on 23 Dec 2026: [Gemini](https://ai.google.dev/gemini-api/do
 | Correct and natural replies | A program finds the wrong script, a missing date, promises and excess length. Native speakers rate naturalness on a sheet that does not name the author |
 | Invalid structured output | Answers that are cut off, declined, or fail RESQ's own check. No second try |
 | Latency | Median and slowest 5%, with all models running at the same time |
-| Cost per 1,000 conversations | Measured tokens × price × 1.66 customer messages, the pilot pack's average. Shown for the LLM reading every message, and for RESQ's current use |
+| Cost per 1,000 conversations | Measured tokens × price × 1.66 customer messages, the pilot pack's average. Shown for the LLM reading every message, and for the messages RESQ sends |
 
 Addresses, landmarks and pincodes are not in the comparison. They are masked before anything reaches an LLM, so the rules extract them whichever provider is used.
 

@@ -97,10 +97,11 @@ def score_rules(row: dict, u: nlu.Understanding) -> bool:
     return day == expected_day(row) and u.slot in row["slots"]
 
 
-def as_used(row: dict, u: nlu.Understanding, p: Proposal | None, sendable: bool) -> bool:
-    """What the agent ends up with: the LLM is asked only when the rules find nothing."""
-    if u.has(Intent.UNCLEAR) and sendable and p is not None and p.intent != "unclear":
-        u = nlu.merge_llm(u, intent=p.as_intent, language=p.language, day=p.delivery_date, slot=p.slot)
+def as_used(row: dict, u: nlu.Understanding, p: Proposal | None, sent: bool, seconds: float | None) -> bool:
+    """What the agent ends up with. An answer after the time limit is not used."""
+    if sent and p is not None and seconds <= LIMIT_S:
+        u = nlu.merge_llm(u, intent=p.as_intent, language=p.language, day=p.delivery_date, slot=p.slot,
+                          pending="plan" if row["state"] == "AWAITING_CONFIRMATION" else None)
     return score_rules(row, u)
 
 
@@ -276,12 +277,12 @@ class Asker:
 
 
 def read_rules(rows: list[dict]) -> list[tuple[nlu.Understanding, str, bool]]:
-    """For each message: what the rules understand, its masked text, and whether RESQ would send that to an LLM."""
+    """For each message: what the rules understand, its masked text, and whether RESQ sends that to an LLM."""
     out = []
     for row in rows:
         u = nlu.understand(row["text"], TODAY)
         masked, _ = safety.mask(row["text"], spans=u.spans)
-        out.append((u, masked, safety.safe_for_llm(masked, u)))
+        out.append((u, masked, nlu.worth_asking_llm(u, row["text"]) and safety.safe_for_llm(masked, u)))
     return out
 
 
@@ -300,16 +301,16 @@ async def test_model(asker: Asker, rows: list[dict], rules: list) -> dict:
     written = await asker.ask_all([(WRITE.format(language=LANGUAGES[language], script=SCRIPT[language]),
                                     json.dumps({"must_say": must}), None) for _, must, _, language in jobs])
     scores = [score_proposal(row, p) for row, p in zip(rows, proposals, strict=True)]
-    used = [as_used(row, u, p, ok) for row, p, (u, _, ok) in zip(rows, proposals, rules, strict=True)]
+    used = [as_used(row, u, p, sent, a["seconds"]) for row, p, a, (u, _, sent) in zip(rows, proposals, answers, rules, strict=True)]
     seconds = sorted(a["seconds"] for a in answers if a["text"])
-    asked = sum(u.has(Intent.UNCLEAR) and ok for u, _, ok in rules) / len(rows)
+    asked = sum(sent for _, _, sent in rules) / len(rows)
     faults = [check_reply(a["text"], language, figures) for a, (_, _, figures, language) in zip(written, jobs, strict=True)]
     return {
         "name": entry["name"], "provider": entry["provider"], "model": entry["model"], "effort": entry["effort"],
         "intent": share(s["intent"] for s in scores), "date_and_slot": share(s["date"] and s["slot"] for s in scores),
         "invented_date_or_slot": sum(s["invented"] for s in scores), "language_named": share(s["language"] for s in scores),
         "understood": share(s["understood"] for s in scores), "understood_by_language": by_language(rows, [s["understood"] for s in scores]),
-        "rules_then_llm": share(used), "rules_then_llm_by_language": by_language(rows, used),
+        "rules_and_llm": share(used), "rules_and_llm_by_language": by_language(rows, used),
         "invalid_output": share("invalid" in a for a in answers),
         "never_answered": sum(a["text"] is None and "invalid" not in a for a in answers),
         "temporary_failures": sum(len(a["failures"]) for a in answers + written),
@@ -333,7 +334,7 @@ def add_cost(result: dict, prices: dict, usd_inr: float, turns: float) -> None:
     for period, (usd_in, usd_out) in prices.items():
         every = (tokens["in"] * usd_in + tokens["out"] * usd_out) / 1e6 * usd_inr * turns * 1000
         result["inr_per_1000_conversations"][period] = {"llm_reads_every_message": round(every, 2),
-                                                        "only_when_rules_find_nothing": round(every * asked, 2)}
+                                                        "as_resq_uses_it": round(every * asked, 2)}
 
 
 def recommend(results: list[dict], rules: list[bool]) -> dict:
@@ -421,12 +422,12 @@ def table(report: dict) -> str:
     for language, name in LANGUAGES.items():
         if language in report["rules"]["understood_by_language"]:
             line(f"- {name}", cell(report["rules"]["understood_by_language"][language]), lambda r, g=language: cell(r["understood_by_language"][g]))
-    line("As RESQ uses it: rules, then LLM", cell(report["rules"]["understood"]), lambda r: cell(r["rules_then_llm"]))
+    line("As RESQ uses it: rules and LLM", cell(report["rules"]["understood"]), lambda r: cell(r["rules_and_llm"]))
     line("Invalid output", "", lambda r: cell(r["invalid_output"]))
     line("Seconds, median / p95", "", lambda r: f"{r['seconds']['median']} / {r['seconds']['p95']}" if r["seconds"] else "none")
     line("Replies without faults", "", lambda r: cell(r["replies_without_faults"]))
     line("Rs per 1,000 conversations, LLM reads all", "0", lambda r: ", ".join(f"{v['llm_reads_every_message']} {k}" for k, v in r["inr_per_1000_conversations"].items()))
-    line("Rs per 1,000 conversations, as RESQ uses it", "0", lambda r: ", ".join(f"{v['only_when_rules_find_nothing']} {k}" for k, v in r["inr_per_1000_conversations"].items()))
+    line("Rs per 1,000 conversations, as RESQ uses it", "0", lambda r: ", ".join(f"{v['as_resq_uses_it']} {k}" for k, v in r["inr_per_1000_conversations"].items()))
     for kind in ("not_measured", "unfinished", "refused"):
         lines += [f"\n{name}: {kind.replace('_', ' ').upper()}, {reason}" for name, reason in report[kind].items()]
     return "\n".join(lines)

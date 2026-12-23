@@ -1,8 +1,9 @@
 """Rule-based understanding of customer messages.
 
-It runs on every message and never leaves the process. The LLM is asked only when
-these rules cannot settle the meaning (see app/llm.py). Nothing here takes
-decisions: results are proposals which the agent validates and reads back.
+It runs on every message and never leaves the process. If an LLM is connected (see app/llm.py),
+its reading of the meaning, day and time replaces these rules, except where they are certain;
+if it fails, the rules alone are used. Nothing here takes decisions: results are proposals
+which the agent validates and reads back.
 """
 
 import re
@@ -672,11 +673,69 @@ def understand(text: str, today: date, *, asked: str | None = None, brand: str =
         parts.pincode, parts.bad_pincode, parts.city, spans=parts.spans)
 
 
+# With an LLM. It names one meaning; these are the rules' findings that stay beside it.
+_KEPT = frozenset({
+    Intent.FRAUD, Intent.ABUSE, Intent.HUMAN, Intent.DISCOUNT, Intent.UNSURE_ORDER, Intent.WHO_ORDERED,  # a person or a policy decides
+    Intent.PREPAID, Intent.NO_CASH, Intent.SAME_ADDRESS, Intent.NO_LANDMARK, Intent.STATUS, Intent.GREETING})
+_NO_VISIT = (Intent.FRAUD, Intent.NOT_ORDERED, Intent.UNSURE_ORDER, Intent.RECEIVED, Intent.PAID, Intent.OFF_TOPIC, Intent.ABUSE)
+RETURNS = ("refused", "not_ordered")  # what is read back is a return, so "I do not want it" is also a yes
+_ADDRESS_QUESTIONS = ("line1", "house", "landmark", "pincode", "city")
+
+
+def worth_asking_llm(rules: Understanding, text: str, *, asked: str | None = None) -> bool:
+    """False where the rules are certain: STOP, attempts to give instructions, a bare yes or no,
+    and answers to a question about the address."""
+    if rules.has(Intent.STOP, Intent.INJECTION):
+        return False
+    simple = re.sub(r"[^\w\s\u0900-\u097F\u0B80-\u0BFF']+", " ", fold(text))
+    if not CONFIRM.sub(" ", simple).strip() or not DENY.sub(" ", simple).strip():
+        return False
+    return not (asked in _ADDRESS_QUESTIONS and (rules.has_address or rules.city or rules.has(
+        Intent.CONFIRM, Intent.DENY, Intent.NO_LANDMARK, Intent.SAME_ADDRESS)))
+
+
+def _releases(pending: str | None) -> frozenset[Intent]:
+    """The meanings that carry out what was read back."""
+    if not pending:
+        return frozenset()
+    return frozenset({Intent.CONFIRM} | ({Intent.REFUSE, Intent.NOT_ORDERED} if pending in RETURNS else set()))
+
+
+def _rules_agree(rules: Understanding, pending: str) -> bool:
+    refusing = rules.has(Intent.REFUSE, Intent.NOT_ORDERED)
+    if pending in RETURNS:
+        return (refusing or rules.has(Intent.CONFIRM) and not rules.has(Intent.DENY)) and not rules.has(Intent.WANTS_ORDER, Intent.RESCHEDULE)
+    return rules.has(Intent.CONFIRM) and not refusing and not rules.has(Intent.DENY)
+
+
 def merge_llm(rules: Understanding, *, intent: Intent, language: str | None, day: date | None,
-              slot: str | None) -> Understanding:
-    """Use an LLM proposal only to fill what the rules left open."""
-    extra = {intent} | ({Intent.RESCHEDULE} if day or slot else set())
-    return replace(
-        rules, intents=frozenset((rules.intents - {Intent.UNCLEAR}) | extra),
-        language=rules.language or language, dates=rules.dates or ((day,) if day else ()),
-        slot=rules.slot or slot, date_unclear=rules.date_unclear and not day, source="llm")
+              slot: str | None, pending: str | None = None) -> Understanding:
+    """The LLM's meaning, day and time replace those of the rules. Addresses always come from the rules.
+
+    `pending` names the write that was read back and waits for a yes. Only the rules and the LLM
+    together can release it. In doubt the result holds no yes, and the customer is asked again.
+    """
+    releases = _releases(pending)
+    language = rules.language or language
+    if intent is Intent.UNCLEAR:
+        if not rules.intents & releases:
+            return rules
+        return replace(rules, intents=(rules.intents - releases) or frozenset({Intent.UNCLEAR}), language=language, source="llm")
+
+    timed = day or slot or intent not in _NO_VISIT
+    dates = (day,) if day else rules.dates if timed else ()
+    chosen_slot = slot or (rules.slot if timed else None)
+    date_unclear = bool(timed and rules.date_unclear and not day)
+    slot_unclear = bool(timed and rules.slot_unclear and not slot)
+    intents = {intent} | (rules.intents & _KEPT)
+    if rules.has_address:
+        intents.add(Intent.ADDRESS)
+    if dates or chosen_slot or date_unclear or slot_unclear:
+        intents.add(Intent.RESCHEDULE)
+        intents.discard(Intent.WHO_ORDERED)
+    if pending and pending not in RETURNS and day and rules.has(Intent.CONFIRM) and not rules.has(Intent.DENY) and intent is Intent.RESCHEDULE:
+        intents.add(Intent.CONFIRM)  # "yes, Thursday": releases the write only if the day is the one read back
+    if intent in releases and not _rules_agree(rules, pending):
+        intents = (intents - releases) or {Intent.UNCLEAR}
+    return replace(rules, intents=frozenset(intents), language=language, dates=dates, slot=chosen_slot,
+                   date_unclear=date_unclear, slot_unclear=slot_unclear, source="llm")

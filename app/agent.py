@@ -250,8 +250,7 @@ class Agent:
             elif conv.state is S.HUMAN:
                 out = [self._say(conv, "handoff")]
             else:
-                if understood.has(Intent.UNCLEAR):
-                    understood = await self._ask_llm(conv, text, understood)
+                understood = await self._ask_llm(conv, text, understood)
                 out = await self._respond(conv, understood)
             merged = _join(out)
             self._save(conv, [merged], reply_to=inbound)
@@ -447,13 +446,14 @@ class Agent:
 
     async def _ask_llm(self, conv, text, understood) -> Understanding:
         masked, _ = safety.mask(text, name=conv.vault["name"], spans=understood.spans)
-        if not self._llm.enabled or not safety.safe_for_llm(masked, understood):
+        if (not self._llm.enabled or not nlu.worth_asking_llm(understood, text, asked=conv.memory.asked)
+                or not safety.safe_for_llm(masked, understood)):
             return understood
         proposal = await self._llm.classify(masked, state=conv.state, today=self._today(), conversation_id=conv.id)
-        if proposal is None or proposal.intent == "unclear":
+        if proposal is None:
             return understood
         return nlu.merge_llm(understood, intent=proposal.as_intent, language=proposal.language,
-                             day=proposal.delivery_date, slot=proposal.slot)
+                             day=proposal.delivery_date, slot=proposal.slot, pending=(conv.memory.pending_kind or "plan") if conv.memory.pending else None)
 
     # Deciding
 
@@ -496,7 +496,7 @@ class Agent:
             return [first]
 
         # Not wanted
-        returning = m.pending_kind in ("refused", "not_ordered") and bool(m.pending)
+        returning = m.pending_kind in nlu.RETURNS and bool(m.pending)
         if u.has(Intent.NOT_ORDERED) and m.pending_kind != "not_ordered":
             return self._propose_return(conv, "not_ordered")
         if u.has(Intent.REFUSE) and not returning:

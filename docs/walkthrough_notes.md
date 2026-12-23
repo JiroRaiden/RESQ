@@ -64,7 +64,7 @@ For the three judge conversations. Every claim here points to something that can
 |---|---|
 | WhatsApp connection | Needs business verification and approved templates. A simulator tests the same agent |
 | Several servers | One process keeps the rate limit and locks simple to prove. At 25 requests a minute, the TMS key is the bottleneck, not the server |
-| LLM as the decision maker | Rules handled 87% of unseen conversations at no cost, and are testable. The LLM connection exists for messages the rules cannot read |
+| LLM as the decision maker | Rules handled 87% of unseen conversations at no cost, and are testable. An LLM may correct their reading of a message, but nothing is written unless the rules also see the customer's yes |
 | Real phone calls | Ritu wants one reminder, then her team. The adapter is built, simulated and off |
 | COD eligibility by pincode | The TMS answers for delivery only. RESQ reports `UNKNOWN` instead of guessing |
 | Verified operator accounts | One shared password is enough for a pilot room, not for production |

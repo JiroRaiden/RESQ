@@ -1,10 +1,11 @@
-"""Optional LLM help for messages the rules cannot settle.
+"""Optional LLM reading of customer messages. app/nlu.py decides which ones, and how the answer is used.
 
 The LLM sees masked text, has no tools, and returns one label plus an optional day and
 slot. Its answer is checked against a fixed list. It never writes to customers and
 never decides an action: the customer still has to confirm what RESQ reads back.
 """
 
+import asyncio
 import json
 import logging
 import uuid
@@ -110,17 +111,18 @@ class LanguageModel:
 
     async def classify(self, masked: str, *, state: str, today: date,
                        conversation_id: str) -> Proposal | None:
-        """None on any failure: the agent then asks the customer to rephrase."""
+        """None on any failure or after the time limit: the rules are then used alone."""
         if not self.enabled:
             return None
         s = self._settings
         try:
-            answer = await ask(self._http, s.llm_provider, model=s.llm_model, key=s.llm_api_key, base_url=s.llm_base_url,
-                               effort=s.llm_effort, system=SYSTEM, content=prompt(masked, state=state, today=today),
-                               schema=SCHEMA)
+            async with asyncio.timeout(s.llm_timeout_s):  # httpx limits each phase, not the whole request
+                answer = await ask(self._http, s.llm_provider, model=s.llm_model, key=s.llm_api_key, base_url=s.llm_base_url,
+                                   effort=s.llm_effort, system=SYSTEM, content=prompt(masked, state=state, today=today),
+                                   schema=SCHEMA)
             self._record(answer, conversation_id)
             return Proposal.read(answer.text)
-        except (httpx.HTTPError, ValueError) as exc:
+        except (httpx.HTTPError, TimeoutError, ValueError) as exc:
             log.warning("llm unavailable or invalid error=%s", type(exc).__name__)
             return None
 

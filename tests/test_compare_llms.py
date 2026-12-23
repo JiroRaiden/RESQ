@@ -38,12 +38,14 @@ def test_an_invented_date_is_counted():
     assert c.score_proposal(row, Proposal(**RIGHT))["invented"] and not c.score_proposal(row, None)["understood"]
 
 
-def test_the_llm_is_used_only_where_the_rules_find_nothing():
+def test_scoring_as_resq_uses_the_llm():
     row = ROW | {"text": "blorp"}
-    (nothing, _, ok), (found, _, _) = c.read_rules([row, ROW | {"text": "tomorrow evening"}])
+    (nothing, _, sent), (other, _, _), (_, _, bare_yes) = c.read_rules([row, ROW | {"text": "tomorrow evening"}, ROW | {"text": "Yes!"}])
     right = Proposal(**RIGHT)
-    assert c.as_used(row, nothing, right, ok) and not c.as_used(row, nothing, None, ok) and not c.as_used(row, nothing, right, False)
-    assert not c.as_used(row, found, right, True)  # the rules read another day, and they win
+    assert sent and not bare_yes
+    assert c.as_used(row, nothing, right, True, 1.0) and c.as_used(row, other, right, True, 1.0)  # the LLM corrects the rules
+    assert not c.as_used(row, nothing, None, True, None) and not c.as_used(row, nothing, right, False, 1.0)
+    assert not c.as_used(row, nothing, right, True, c.LIMIT_S + .1)  # too late to be used
 
 
 @pytest.mark.parametrize("text,language,faults", [

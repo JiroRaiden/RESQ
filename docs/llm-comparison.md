@@ -1,6 +1,42 @@
 # Choosing an LLM provider
 
-**Status, 23 Dec 2026: no provider has been chosen, and no real model has been called.** The comparison is built and tested with simulated providers. Bishal decided to run it with **Gemini only** for now. **Anthropic has not been measured**, so a result from that run says whether Gemini improves on the rules, and nothing about how it compares with Claude.
+**Status, 23 Dec 2026: no provider has been chosen.** One model, Gemini 3.5 Flash-Lite, has been measured on a free key. By Bishal's decision the run was **Gemini only**. **Anthropic has not been measured**, so nothing here says how Gemini compares with Claude.
+
+## Provisional result, free Gemini key
+
+Run by Bishal from a home PC in India on 23 Dec 2026.
+
+| | Rules only | Gemini 3.5 Flash-Lite |
+|---|---|---|
+| Intent | | 159 of 160 |
+| Date and slot | | 159 of 160 |
+| Invented a date or slot | | 0 |
+| **Understood completely, LLM reads every message** | 88 of 160 (55%) | **158 of 160 (98.8%)** |
+| - English / Hindi / Hinglish / Tamil, of 40 each | 19 / 26 / 26 / 17 | 40 / 38 / 40 / 40 |
+| **As RESQ uses it today: rules, then LLM** | 88 of 160 (55%) | **131 of 160 (81.9%)** |
+| Invalid output | | 0 of 160 |
+| Seconds, median / slowest 5% | | 1.44 / **8.49** |
+| Replies without faults | | 30 of 32 |
+| ₹ per 1,000 conversations: reads all / as used today | 0 | 33.62 / 9.65 |
+
+- **The choice rule says "rules only"**, because the slowest 5% took longer than the 6-second limit set in advance. The limit stays as it is. The requests used a free key and a home connection, so latency needs measuring again with a paid key.
+- **The scores ignore the time limit.** In RESQ, an answer after 6 seconds is dropped and the rules' reading is used, so with this latency at least 8 of the 160 answers would have been lost.
+- **Gemini 3.8 Flash is unfinished**: 4 of 192 answers before the request limit stopped it. It has no score.
+- Claude wrote the messages and the expected answers. Nobody has rated how natural the replies sound.
+
+### Why 81.9% and not 98.8%
+
+RESQ asks the LLM only when the rules find **nothing**. That was 46 messages, and afterwards all of them were right. On 29 others the rules found **something wrong or incomplete**, so the LLM was never asked:
+
+| What the rules did | Messages | Example |
+|---|---|---|
+| Wrong meaning | 13 | "I live in a new house now, so your man could not find it", in Hindi and Hinglish, read as a no |
+| Missed the time of day | 10 | "Tmrw but pls not before 6" |
+| Kept two days | 3 | "Not tomorrow, come the day after", in Hindi, Hinglish and Tamil |
+| Wrong time of day | 2 | "anytime after lunch" read as morning |
+| Missed the day | 1 | Friday, in Tamil written with Roman letters |
+
+Asking about every message is not enough by itself. RESQ lets an LLM only fill gaps, so the wrong reading would stay: a simulated LLM that is always right still leaves 6 messages wrong and 12 with contradictory meanings. The LLM's reading would have to replace the rules' reading of intent, day and time. This is a routing decision and has not been made. The rules were not changed, because these messages must stay unseen.
 
 ## What the rules alone achieve
 
@@ -14,7 +50,7 @@ The comparison uses 160 new messages, 40 in each language, that RESQ's rules had
 | Hinglish | 26 of 40 |
 | Tamil | 17 of 40 |
 
-On 46 messages the rules found nothing, so RESQ would ask the LLM. On the other 26 they read something incomplete or wrong, for example "nahi" as a no. RESQ does not ask the LLM about those today.
+On 46 messages the rules found nothing, so RESQ would ask the LLM. On 29 others they read something incomplete or wrong, for example "nahi" as a no. RESQ does not ask the LLM about those today.
 
 This is lower than the 78 to 93% in [evaluation.md](evaluation.md), because it counts single messages. Whole conversations give the customer a second chance, and nothing is booked without a yes.
 

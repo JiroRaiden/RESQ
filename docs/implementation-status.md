@@ -36,8 +36,8 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 
 | Feature | What is missing |
 |---|---|
-| LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers only. RESQ works without them |
-| LLM provider comparison | Built; rules-only baseline measured. No real model has been run. The first run will be Gemini only, so Anthropic stays unmeasured. See [llm-comparison.md](llm-comparison.md) |
+| LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers; the Gemini one also with a real model in the comparison. The live site runs without an LLM |
+| LLM provider comparison | Gemini 3.5 Flash-Lite measured on a free key, provisional: too slow for the limit set in advance. Gemini 3.8 Flash unfinished, Anthropic not measured, no provider chosen. See [llm-comparison.md](llm-comparison.md) |
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
 | Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
@@ -53,7 +53,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 
 | Item | Needed |
 |---|---|
-| Gemini measurement | A Gemini key. A free one is enough for Flash-Lite; 3.8 Flash needs billing or about ten days |
+| Final Gemini measurement | A paid Gemini key, for a fair latency and for 3.8 Flash |
 | Comparison with Anthropic | A Claude key. Left out for now by decision |
 | Real WhatsApp messages and phone calls | Business accounts with the providers |
 
@@ -70,7 +70,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 | 7 Structured, validated outcomes | Passed | Dates, slots, addresses and pincodes are checked in code before a write |
 | 8 Writes confirmed or reconciled | Passed | Customer is told only after the TMS confirms; live, including lost replies |
 | 9 STOP | Passed for known wordings | Offline and live. Evaluation found one missed Tamil wording, now fixed; another unknown wording is possible |
-| 10 Personal data | Passed | Prompts, logs, events and errors checked in `test_safety_pii.py`. No real LLM was called |
+| 10 Personal data | Passed | Prompts, logs, events and errors checked in `test_safety_pii.py`. The comparison sent only invented messages to Gemini |
 | 11 Human takeover | Passed | Enforced in the backend; `test_takeover.py` and a run in Chrome |
 | 12 Timeline | Passed | Append-only in the database; all required event types |
 | 13 Evaluation contract | Passed | `test_eval_hooks.py`; over HTTPS with `deploy/check.py`. The judges' own evaluator has not been seen |

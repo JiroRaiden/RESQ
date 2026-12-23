@@ -75,7 +75,11 @@ flowchart LR
   ACT -->|unclear| HAND["Human handoff"]
 ```
 
-A STOP received while a human owns the conversation is still honoured. Addresses, landmarks and pincodes are extracted locally before masking. The LLM sees `[ADDRESS]`, returns intent and slot fields as strict JSON, and the application validates them. If the LLM is slow, unavailable or returns invalid JSON, the rule-based parser takes over.
+A STOP received while a human owns the conversation is still honoured.
+
+**Understanding is rules first.** The rule-based parser reads every message and handles dates, slots, addresses, pincodes and intent in all four languages. The LLM is optional: it is asked only when the rules cannot tell what a message means, it sees masked text only, and it may return only an intent, a language, a date and a slot as strict JSON. The application validates each field, and the customer still has to confirm. Text that may hold an address the masking missed is not sent; the customer is asked instead. If the LLM is off, slow or returns something invalid, the customer gets a normal question.
+
+**Customers never see text written by the LLM.** Every reply comes from a reviewed template in `app/replies.py`.
 
 ## 4. Conversation lifecycle
 
@@ -116,7 +120,10 @@ Why a slot is offered after an address or payment change: the TMS leaves the NDR
 | "Never ordered" | Ask once whether someone at home ordered it. A confirmed "cancel" becomes RTO, as Ritu asked. Fraud claims or uncertainty go to a human |
 | Abuse | One calm message with the desk's contact, no TMS write, close |
 | Off-topic | Steer back to the delivery; hand off after repeated attempts |
-| Discount or refund request | No promise; offer a re-attempt or a return |
+| Discount or refund request | No promise; offer a re-attempt or a return. A brand can choose a handoff instead |
+| Several changes at once | One summary and one yes, then the writes run in order: address, prepaid, re-attempt |
+| Three unclear or invalid answers in a row | Handoff to a person |
+| Brand does not allow the action, or brand unknown | Handoff to a person. Checked again just before the write |
 | Sunday or out-of-window date | Say why and offer valid dates. Never move the date silently |
 | "5 baje" | Map to a TMS slot and read the slot back. Slot hours are not in the TMS docs, so the mapping is configurable |
 | No reply | One reminder, then a human. Voice fallback runs only if switched on |
@@ -277,7 +284,7 @@ erDiagram
 | LLM failure or invalid output | Rule-based parser, else ask again | A normal question |
 | Pincode lookup unavailable | Result `UNKNOWN`, human review | "Our team will check this" |
 | Process crash | Resume from the journal and saved states | At most a delay |
-| Repeated message | Return the stored reply. The evaluation contract has no message id, so only identical text arriving within a few seconds counts as a repeat | Same reply |
+| Repeated message | Return the stored reply. The evaluation contract has no message id, so identical text counts as a repeat only if it was sent before the previous reply existed | Same reply |
 | Webhook dropped | Polling finds the NDR | Nothing |
 
 ## 8. Security boundaries
@@ -305,9 +312,10 @@ flowchart LR
   R --> M
 ```
 
-- Personal data is held only in `pii_vault`, encrypted with a key from the environment. Stored messages, events, logs and prompts use tokens such as `[PHONE]`.
+- Personal data is held only in `pii_vault`, encrypted with a key from the environment. Stored messages, events, logs and prompts use tokens such as `[PHONE]`. The original of each customer message is kept in the vault for operators.
 - The LLM has no tools and no TMS access. It can propose an intent, never an action outside the brand's permissions.
 - Every outgoing message is checked for refunds, discounts, coupons, compensation and guarantees. A failed check is replaced with approved wording.
+- An opt-out also applies to the customer's other shipments under the same TMS key, matched on a keyed hash of the phone number. The evaluation route skips this match, because sandbox test shipments share one phone number.
 - API keys sent to the evaluation endpoint are encrypted at rest and never logged.
 - The operations console requires a login when deployed. Evaluation routes exist only when `ENABLE_EVAL_HOOKS=true`.
 

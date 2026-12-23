@@ -1,13 +1,15 @@
-from datetime import date
+from datetime import date, datetime, time
 
 import pytest
 from cryptography.fernet import Fernet
 
-from app.config import Settings
+from app.agent import Agent
+from app.config import BrandDirectory, Settings
 from app.crypto import Cipher
 from app.db import Database
 from app.ingest import Ingestor
-from app.operations import OperationService
+from app.llm import LanguageModel
+from app.operations import IST, OperationService
 from app.tenants import TMSGateway
 from tests.fake_tms import FakeTMS
 
@@ -29,8 +31,12 @@ class Rig:
                                  tms_backoff_base_s=0, **overrides)
         self.clock = 1_000.0
         self.today = TODAY
+        self.hour = 9
+        self.brands = BrandDirectory()
+        self.llm_transport = None
         self.start()
         self.tenant = self.gateway.register("tms_test_key")
+        self.conversation = None
 
     def start(self):
         self.db = Database(self.path)
@@ -41,6 +47,10 @@ class Rig:
                                     today=lambda: self.today, now=lambda: self.clock,
                                     sleep=no_sleep)
         self.ingestor = Ingestor(self.db, self.cipher, self.gateway)
+        self.llm = LanguageModel(self.settings, self.db, self.llm_transport)
+        self.agent = Agent(self.db, self.cipher, self.gateway, self.ops, self.ingestor, self.settings,
+                           self.brands, self.llm,
+                           now=lambda: datetime.combine(self.today, time(self.hour), IST))
 
     def restart(self, seconds_later=120):
         self.db.close()
@@ -49,6 +59,23 @@ class Rig:
 
     async def run(self, awb, action, payload=None, **kwargs):
         return await self.ops.execute(self.tenant, awb, action, payload, **kwargs)
+
+    async def open(self, reason="CUSTOMER_NOT_REACHABLE", language="en", **ndr):
+        """Create an NDR, start its conversation and return the AWB and opening message."""
+        awb = self.tms.add_ndr(reason, language, **ndr)
+        self.conversation, sent = await self.agent.start(self.tenant, awb)
+        return awb, sent[0]
+
+    async def say(self, *texts):
+        """Send customer messages in order and return the last reply."""
+        sent = []
+        for text in texts:
+            sent = await self.agent.receive(self.conversation, text)
+        return sent[0] if sent else None
+
+    @property
+    def state(self):
+        return self.db.one("SELECT state FROM conversations WHERE id=?", (self.conversation,))["state"]
 
     def events(self, awb):
         return [r["event_type"] for r in self.db.all(

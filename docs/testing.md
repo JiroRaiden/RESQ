@@ -4,11 +4,39 @@
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -m "not live"            # offline, about 1 second
-RESQ_LIVE_TMS=1 pytest -m live  # real sandbox, about 2.5 minutes because of the rate limit
+pytest -m "not live"            # offline, about 13 seconds
+RESQ_LIVE_TMS=1 pytest -m live  # real sandbox, about 3 minutes because of the rate limit
 ```
 
 Live tests create their own free sandbox tenants. They need no key.
+
+## Phase 4 results (23 Dec 2026, Python 3.13)
+
+| Suite | Tests | Result |
+|---|---|---|
+| `test_gold_conversations.py`: 300 pilot conversations replayed to the expected TMS state, simulated TMS | 300 | Passed |
+| `test_safety_pii.py`: STOP, masking, prompts, logs, promises, abuse, prompt injection | 78 | Passed |
+| `test_multilingual_edge_cases.py`: dates, slots, addresses and mixed languages | 75 | Passed |
+| `test_phrasings.py`: the 51 later phrasings described below | 51 | Passed |
+| `test_conversation_state.py`: transitions, confirmation, duplicates, restarts, human ownership | 48 | Passed |
+| `test_brand_and_pincode.py`: brand permissions, pincode checks | 18 | Passed |
+| `test_eval_hooks.py`: endpoint contract and errors | 10 | Passed |
+| Phase 3 suites, below | 106 | Passed |
+| **Offline total** | **686** | **Passed** |
+| `test_live_conversations.py`: complete chats through the evaluation endpoints, live sandbox | 6 | Passed |
+| Phase 3 live suites, repeated | 18 | Passed |
+
+Each live conversation loses the reply to its first TMS write on purpose. They cover English, Hindi, Hinglish and Tamil, and re-attempt, address, prepaid, return and opt-out. The test then reads the real shipment and checks that nothing was written twice.
+
+### How to read the 300 out of 300
+
+It is **not an accuracy score**. The parser was developed against these conversations, so the result shows only that they are handled. As a fairer check, 51 new phrasings were written after the parser: **42 of 51 were understood at the first attempt**. The other nine were then fixed. All 51 are now a regression test, so that set is no longer unseen. Claude wrote those phrasings, not real customers. The Phase 6 evaluation will report on the 300 conversations separately.
+
+### Not tested
+
+- No real LLM has been called. The LLM path is tested with a simulated provider, including invalid and hostile answers.
+- Hindi and Tamil replies have not been reviewed by a native speaker.
+- No real WhatsApp message has been sent.
 
 ## Phase 3 results (23 Dec 2026, Python 3.13)
 
@@ -36,7 +64,9 @@ The simulation is checked against the sandbox by running the same 12 contract te
 
 ## Do the tests notice a missing protection?
 
-Eight protections were removed one at a time in a copy of the code. The suite failed each time: read before resend, existing-booking check, after-return check, response comparison, booking sequence, unique database index, disconnect protection, and stale-cache protection.
+**Phase 4.** Eight protections were removed one at a time. The first run noticed six. Two went unnoticed: silence while a person owns the chat, and the check that keeps possibly unmasked text from the LLM. Both protections worked, but no test proved it. Tests were added, and both removals now fail the suite. The other six are STOP handling, the brand check before a write, the customer's yes, masking of prompts, the promise check, and duplicate messages.
+
+**Phase 3.** Eight protections were removed one at a time in a copy of the code. The suite failed each time: read before resend, existing-booking check, after-return check, response comparison, booking sequence, unique database index, disconnect protection, and stale-cache protection.
 
 ## Limits of this evidence
 

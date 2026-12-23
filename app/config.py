@@ -1,8 +1,11 @@
-"""Environment settings. Per-brand permissions are added here in Phase 4."""
+"""Environment settings and per-brand permissions."""
 
+import json
 from functools import lru_cache
+from pathlib import Path
+from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 TMS_HARD_LIMIT_PER_MINUTE = 30
@@ -32,6 +35,69 @@ class Settings(BaseSettings):
     operation_lease_s: float = Field(60.0, gt=0)
     # The TMS has no cancel call: a second date is recorded as a second booking.
     allow_rebooking: bool = False
+
+    # Any OpenAI-compatible chat endpoint. Without all three, RESQ uses rules only.
+    llm_base_url: str = ""
+    llm_model: str = ""
+    llm_api_key: str = Field("", repr=False)
+    llm_timeout_s: float = Field(6.0, gt=0)
+    llm_inr_per_million_input: float = Field(0.0, ge=0)
+    llm_inr_per_million_output: float = Field(0.0, ge=0)
+
+    brands_file: str = ""
+    support_contact: str = ""  # shown to customers only when set
+    max_misses: int = Field(3, ge=1)
+    enable_eval_hooks: bool = Field(False, validation_alias="ENABLE_EVAL_HOOKS")
+
+    @property
+    def llm_enabled(self) -> bool:
+        return bool(self.llm_base_url and self.llm_model and self.llm_api_key)
+
+
+Permission = Literal["reattempt", "address", "payment-mode", "rto"]
+
+
+class BrandConfig(BaseModel):
+    """What RESQ may do for one brand. Checked in code after the customer confirms and
+    before any write, so neither a customer nor the LLM can widen it."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str
+    tone: Literal["friendly", "formal"] = "friendly"
+    languages: tuple[Literal["en", "hi", "hinglish", "ta"], ...] = ("en", "hi", "hinglish", "ta")
+    allow_reschedule: bool = True
+    allow_address_edit: bool = True
+    allow_prepaid: bool = True
+    allow_rto: bool = True
+    escalate_on: tuple[Literal["fraud", "uncertain_order", "discount"], ...] = ("fraud", "uncertain_order")
+    reminder_after_minutes: int = Field(120, ge=1)
+    voice_fallback: bool = False
+
+    def allows(self, action: Permission) -> bool:
+        return {"reattempt": self.allow_reschedule, "address": self.allow_address_edit,
+                "payment-mode": self.allow_prepaid, "rto": self.allow_rto}.get(action, False)
+
+
+# The pilot pack names these brands but gives no rules for them. Every action the client
+# asked for is therefore allowed until a brand says otherwise in RESQ_BRANDS_FILE.
+PILOT_BRANDS = ("Bewakoof", "boAt", "Bombay Shaving Co", "Lenskart Lite", "Mamaearth", "Plum",
+                "Snitch", "Sugar Cosmetics", "The Souled Store", "Wakefit")
+
+
+class BrandDirectory:
+    def __init__(self, path: str = ""):
+        self._brands = {name.lower(): BrandConfig(name=name) for name in PILOT_BRANDS}
+        if path:
+            for entry in json.loads(Path(path).read_text(encoding="utf-8")):
+                brand = BrandConfig(**entry)
+                self._brands[brand.name.lower()] = brand
+
+    def get(self, name: str) -> BrandConfig:
+        """An unknown brand may only be handed to a person."""
+        return self._brands.get(name.lower()) or BrandConfig(
+            name=name, allow_reschedule=False, allow_address_edit=False, allow_prepaid=False,
+            allow_rto=False)
 
 
 @lru_cache

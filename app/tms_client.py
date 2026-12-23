@@ -22,6 +22,9 @@ from enum import IntEnum
 import httpx
 
 log = logging.getLogger("resq.tms")
+# These libraries log full URLs, and a pincode lookup has the pincode in its URL.
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 RETRYABLE = frozenset({429, 500, 502, 503, 504})
 # The request was never handed to the server, so repeating it is safe.

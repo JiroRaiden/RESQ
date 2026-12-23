@@ -60,8 +60,10 @@ CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY,
     conversation_id TEXT NOT NULL REFERENCES conversations(id),
     sender TEXT NOT NULL,
-    masked_text TEXT NOT NULL,
+    masked_text TEXT NOT NULL,  -- the original is in pii_vault as "message:<id>"
+    reply_to TEXT REFERENCES messages(id),
     dedupe_key TEXT UNIQUE,
+    at REAL NOT NULL,
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_messages_conversation ON messages(conversation_id, created_at);
@@ -72,6 +74,12 @@ CREATE TABLE IF NOT EXISTS pii_vault (
     value_enc BLOB NOT NULL,
     PRIMARY KEY (tenant_id, awb, token),
     FOREIGN KEY (tenant_id, awb) REFERENCES shipments(tenant_id, awb)
+);
+CREATE TABLE IF NOT EXISTS opt_outs (
+    tenant_id TEXT NOT NULL REFERENCES tms_tenants(id),
+    phone_tag TEXT NOT NULL,  -- keyed hash, not the number
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, phone_tag)
 );
 CREATE TABLE IF NOT EXISTS tms_operations (
     id TEXT PRIMARY KEY,
@@ -137,6 +145,8 @@ EVENT_TYPES = frozenset({
     # Additional: unsuccessful or unclear writes must also be visible.
     "TMS_WRITE_UNKNOWN", "TMS_WRITE_FAILED", "TMS_WRITE_ESCALATED", "TMS_WRITE_BLOCKED",
     "TMS_WRITE_RESOLVED",
+    # Automation asked for a person. HUMAN_TAKEOVER is recorded when one takes the chat.
+    "NEEDS_HUMAN",
 })
 
 # Only these keys may appear in event metadata. Names, phones and addresses have
@@ -144,7 +154,7 @@ EVENT_TYPES = frozenset({
 EVENT_KEYS = frozenset({
     "ndr_id", "reason_code", "brand", "language", "action", "date", "slot", "code", "state",
     "send", "reads", "reference", "outcome", "tokens", "pincode_status", "serviceable",
-    "cod_eligibility", "simulated", "provider", "via", "copies",
+    "cod_eligibility", "recognised_city", "simulated", "provider", "via",
 })
 _PII_SHAPES = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)|[^\s@]+@[^\s@]+\.\w+")
 

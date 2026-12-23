@@ -36,13 +36,13 @@ class FakeTMS(httpx.AsyncBaseTransport):
             self.add_ndr("CUSTOMER_NOT_REACHABLE", awb=f"DLVTEST{index:06d}")
 
     def add_ndr(self, reason="CUSTOMER_NOT_REACHABLE", language=None, name="Asha Verma",
-                awb=None) -> str:
+                awb=None, city="Mumbai", pincode="400013", remark=None, brand="Wakefit") -> str:
         awb = awb or f"DLVS{uuid.uuid4().hex[:8].upper()}"
         at = datetime.now(timezone.utc).isoformat()
-        address = {"line1": "108, Civil Lines", "city": "Mumbai", "pincode": "400013"}
+        address = {"line1": "108, Civil Lines", "city": city, "pincode": pincode}
         self.ndrs.append({
-            "ndr_id": f"NDR{len(self.ndrs):06d}{awb[-4:]}", "awb": awb, "brand": "Wakefit",
-            "reason_code": reason, "courier_remark": "Phone switched off, no answer at door",
+            "ndr_id": f"NDR{len(self.ndrs):06d}{awb[-4:]}", "awb": awb, "brand": brand,
+            "reason_code": reason, "courier_remark": remark or "Phone switched off, no answer at door",
             "attempt_no": 2, "attempted_at": at, "payment_mode": "COD", "cod_amount": 399,
             "customer": {"name": name, "phone": "9167021521", "preferred_language": language},
             "address": address, "items": [{"sku": "SKU1", "name": "Kurta", "qty": 1}]})

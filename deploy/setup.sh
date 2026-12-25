@@ -32,4 +32,5 @@ elif ! grep -qxF "SITE_ADDRESS=$site" .env; then
 fi
 
 docker compose up -d --build --wait
+docker compose up -d --force-recreate --no-deps caddy  # it does not notice an updated Caddyfile
 echo "RESQ is running. Next: python3 deploy/check.py https://$site"

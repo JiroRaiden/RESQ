@@ -39,9 +39,12 @@ Open <http://localhost:8000> and enter your name. No keys are needed: on first u
 | Rules in code | Brand permissions, date limits and pincode checks. The LLM can suggest a meaning, never an action |
 | Safety | STOP handled first, personal data masked and encrypted, promises of money blocked, abuse closed politely |
 | Operations console | Queue, filters, metrics, chat, timeline, one-click takeover, manual replies and bookings |
+| Save these first | Ranks open parcels by order value, repeated failure and reason, and says why. Fixed points, not a prediction |
+| WhatsApp | A real chat through Meta's Cloud API, off until configured: [how to connect it](docs/whatsapp.md) |
+| Voice notes | Gemini writes down English, Hindi and Tamil. A typed yes is still needed before a booking. Off by default |
 | Silence | One reminder, then a person. An optional voice call can come between them; it is off by default |
 
-What is unfinished or unproven is listed in [implementation status](docs/implementation-status.md). The main points: no real WhatsApp channel or phone provider has been connected, Gemini runs on a free key and has read one message on the live site so far, and Hindi and Tamil wording needs a native reviewer.
+What is unfinished or unproven is listed in [implementation status](docs/implementation-status.md). The main points: WhatsApp and voice notes are built but not yet tried with a real phone, no phone provider has been connected, Gemini runs on a free key and has read one message on the live site so far, and Hindi and Tamil wording needs a native reviewer.
 
 ## Architecture
 
@@ -70,6 +73,7 @@ One Python process and one SQLite file. **Run one instance only.** The TMS limit
 | `app/console.py`, `app/board.py`, `app/static/index.html` | Operations console, simulator and metrics |
 | `app/ingest.py`, `app/tenants.py`, `app/db.py`, `app/config.py` | Polling, TMS accounts, schema and timeline, settings and brand rules |
 | `app/voice_fallback.py` | Optional voice call, simulated unless configured |
+| `app/whatsapp.py` | Meta's webhook, inbox, outbox and voice note download |
 | `eval/`, `tests/`, `deploy/` | Evaluation, tests, hosting |
 
 ## Settings

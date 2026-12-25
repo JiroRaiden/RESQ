@@ -6,7 +6,7 @@ For the three judge conversations. Every claim here points to something that can
 
 - Run `python3 deploy/check.py https://13-126-32-252.sslip.io` and sign in to the console.
 - Create one customer in the simulator and finish a booking, so there is a timeline to open.
-- Say early what is not connected: WhatsApp and a phone provider. Gemini is connected on a free key; when it is late or its limit is used up, the rules answer alone.
+- Say early what is not connected: a phone provider, and WhatsApp unless [the test number](whatsapp.md) has been tried with a real phone. Gemini is connected on a free key; when it is late or its limit is used up, the rules answer alone.
 
 ## 1. "Your agent booked the wrong day. Why?"
 
@@ -62,14 +62,14 @@ For the three judge conversations. Every claim here points to something that can
 
 | Not built | Reason |
 |---|---|
-| WhatsApp connection | Needs business verification and approved templates. A simulator tests the same agent |
+| First contact by WhatsApp | Needs business verification and approved templates. The connection is built for people who write first, with Meta's test number |
 | Several servers | One process keeps the rate limit and locks simple to prove. At 25 requests a minute, the TMS key is the bottleneck, not the server |
 | LLM as the decision maker | Rules handled 87% of unseen conversations at no cost, and are testable. An LLM may correct their reading of a message, but nothing is written unless the rules also see the customer's yes |
 | Real phone calls | Ritu wants one reminder, then her team. The adapter is built, simulated and off |
 | COD eligibility by pincode | The TMS answers for delivery only. RESQ reports `UNKNOWN` instead of guessing |
 | Verified operator accounts | One shared password is enough for a pilot room, not for production |
 
-**What we would do next, in order:** real customer messages to measure on; a native review of Hindi and Tamil; the WhatsApp channel; Dellivery's own login.
+**What we would do next, in order:** real customer messages to measure on; a native review of Hindi and Tamil; a verified WhatsApp number with templates; Dellivery's own login.
 
 **How it grows.** The channel, the LLM and the voice provider sit behind small adapters. More than one server needs a shared limiter and locks, for example in PostgreSQL or Redis; the journal's rule of one open write per shipment already lives in the database.
 

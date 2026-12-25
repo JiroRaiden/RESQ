@@ -5,6 +5,7 @@ from datetime import datetime, time
 import pytest
 from fastapi.testclient import TestClient
 
+from app.board import priority
 from app.config import Settings
 from app.main import Services, create_app
 from app.operations import IST
@@ -249,3 +250,28 @@ def test_a_local_session_does_not_work_from_elsewhere(make):
     http = make()
     assert http.get("/api/console/queue").status_code == 200
     assert http.get("/api/console/queue", headers={"X-Forwarded-For": "1.2.3.4"}).status_code == 401
+
+
+# Save these first
+
+def test_the_ranking_adds_fixed_points():
+    assert priority(1300, 2, "FUTURE_DELIVERY_REQUESTED") == {"score": 100, "parts": {"value": 40, "attempts": 30, "reason": 30}}
+    assert [priority(v, 1, "ADDRESS_ISSUE")["parts"]["value"] for v in (None, 0, 399, 400, 799, 800, 1200)] == [10, 10, 10, 20, 20, 30, 40]
+    assert priority(None, None, "SOMETHING_NEW")["score"] == 30
+
+
+def test_save_these_first_lists_open_parcels_by_score_and_outreach_follows_it(make, tms):
+    http = make()
+    parcels = {name: tms.add_ndr(reason, "en") for name, reason in (
+        ("refused", "CUSTOMER_REFUSED"), ("later", "FUTURE_DELIVERY_REQUESTED"), ("dear", "CUSTOMER_REFUSED"), ("address", "ADDRESS_ISSUE"))}
+    next(n for n in tms.ndrs if n["awb"] == parcels["dear"])["cod_amount"] = 1649
+    done = customer(http, "24 December evening", "yes")
+    http.post("/api/console/sync")
+    found = http.get("/api/console/queue", params={"urgent": "true"}).json()
+    # 40+30+5, then 10+30+30, 10+30+20 and 10+30+5
+    assert [(r["awb"], r["priority"]["score"]) for r in found["rows"]] == [
+        (parcels["dear"], 75), (parcels["later"], 70), (parcels["address"], 60), (parcels["refused"], 45)]
+    assert done["awb"] not in {r["awb"] for r in found["rows"]}
+    http.post("/api/console/outreach", json={"count": 2})
+    started = {r["awb"] for r in http.get("/api/console/queue", params={"status": "ACTIVE"}).json()["rows"]}
+    assert started == {parcels["dear"], parcels["later"]}

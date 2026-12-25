@@ -1,6 +1,7 @@
-"""HTTP routes of the operations console, the customer simulator and the voice webhook."""
+"""HTTP routes of the operations console, the customer simulator, and the voice and WhatsApp webhooks."""
 
 import hmac
+import json
 import time
 from collections import deque
 from datetime import date
@@ -14,7 +15,9 @@ from pydantic import BaseModel, Field
 from app.agent import NotFound
 from app.board import STATUSES
 from app.db import add_event
+from app.llm import MAX_AUDIO
 from app.operations import Action
+from app.whatsapp import MAX_BODY
 
 COOKIE = "resq_session"
 SESSION_S = 12 * 3600
@@ -109,7 +112,7 @@ async def session(request: Request):
         name = None
     return {"name": name, "needs_password": bool(services.settings.console_password),
             "available": bool(services.settings.console_password) or _is_local(request),
-            "simulator": services.settings.enable_simulator}
+            "simulator": services.settings.enable_simulator, "voice_notes": services.llm.can_hear}
 
 
 @public.post("/session")
@@ -142,12 +145,12 @@ async def sign_out(response: Response):
 # Queue and shipment
 
 @console.get("/queue")
-async def queue(request: Request, chosen: Filters, status: str | None = None,
+async def queue(request: Request, chosen: Filters, status: str | None = None, urgent: bool = False,
                 offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100)):
     if status is not None and status not in STATUSES:
         raise HTTPException(422, "UNKNOWN_STATUS")
     board = request.app.state.services.board
-    return {**board.queue(chosen, status, offset, limit), "options": board.options()}
+    return {**board.queue(chosen, status, offset, limit, urgent=urgent), "options": board.options()}
 
 
 @console.get("/metrics")
@@ -195,15 +198,13 @@ async def sync(request: Request):
 
 @console.post("/outreach")
 async def outreach(body: Outreach, request: Request):
-    """Send opening messages to one parcel, or to the next few that were never contacted."""
+    """Send opening messages to one parcel, or to the few most worth saving that were never contacted."""
     services = request.app.state.services
     if body.awb:
         chosen = [(body.tenant_id or await services.desk(), body.awb)]
     else:
-        chosen = [(r["tenant_id"], r["awb"]) for r in services.db.all(
-            "SELECT s.tenant_id, s.awb FROM shipments s JOIN tms_tenants t ON t.id=s.tenant_id AND t.desk=1 WHERE NOT EXISTS"
-            " (SELECT 1 FROM conversations c WHERE c.tenant_id=s.tenant_id AND c.awb=s.awb)"
-            " ORDER BY s.attempted_at DESC LIMIT ?", (body.count,))]
+        tenant = await services.desk()
+        chosen = [(tenant, awb) for awb in services.board.to_contact(tenant, body.count)]
     started = [(await services.agent.start(tenant, awb))[0] for tenant, awb in chosen]
     return {"started": len(started)}
 
@@ -263,6 +264,21 @@ async def customer_says(conversation_id: ConversationId, body: CustomerText, req
     return {"messages": await request.app.state.services.agent.receive(conversation_id, body.text)}
 
 
+@simulator.post("/conversations/{conversation_id}/voice")
+async def customer_speaks(conversation_id: ConversationId, request: Request):
+    """The body is the recording. It is read once by the model and not stored."""
+    services = request.app.state.services
+    if not services.llm.can_hear:
+        raise HTTPException(409, "VOICE_NOTES_OFF")
+    if services.db.one("SELECT 1 FROM conversations WHERE id=?", (conversation_id,)) is None:
+        raise HTTPException(404, "NOT_FOUND")
+    audio = await _body(request, MAX_AUDIO)
+    text = await services.llm.write_down(audio, request.headers.get("content-type", ""), conversation_id=conversation_id)
+    if text:
+        return {"heard": True, "messages": await services.agent.receive(conversation_id, text, spoken=True)}
+    return {"heard": False, "messages": await services.agent.receive_unreadable(conversation_id, "voice")}
+
+
 @simulator.post("/conversations/{conversation_id}/skip-wait")
 async def skip_wait(conversation_id: ConversationId, request: Request):
     return {"acted": await request.app.state.services.agent.follow_up(only=conversation_id)}
@@ -277,12 +293,48 @@ async def press_key(call_id: ConversationId, body: CallKey, request: Request):
     return {}
 
 
+# Webhooks. Each checks the sender's signature before it reads anything.
+
+async def _body(request: Request, limit: int) -> bytes:
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > limit:
+            raise HTTPException(413, "TOO_LARGE")
+    return bytes(raw)
+
+
+@public.get("/whatsapp")
+async def verify_whatsapp(request: Request):
+    """Meta calls this once, when someone saves the webhook address in its dashboard."""
+    whatsapp, asked = request.app.state.services.whatsapp, request.query_params
+    if not whatsapp.enabled:
+        raise HTTPException(404, "WHATSAPP_NOT_CONFIGURED")
+    if not whatsapp.verified(asked.get("hub.mode", ""), asked.get("hub.verify_token", "")):
+        raise HTTPException(403, "WRONG_VERIFY_TOKEN")
+    return Response(asked.get("hub.challenge", "")[:200], media_type="text/plain")
+
+
+@public.post("/whatsapp")
+async def whatsapp_event(request: Request):
+    whatsapp = request.app.state.services.whatsapp
+    if not whatsapp.enabled:
+        raise HTTPException(404, "WHATSAPP_NOT_CONFIGURED")
+    raw = await _body(request, MAX_BODY)
+    if not whatsapp.signature_ok(raw, request.headers.get("x-hub-signature-256", "")):
+        raise HTTPException(403, "BAD_SIGNATURE")
+    try:
+        whatsapp.accept(json.loads(raw))
+    except ValueError:
+        raise HTTPException(400, "NOT_JSON") from None
+    await whatsapp.work()  # only starts the work: Meta expects a quick answer
+    return {}
+
+
 @public.post("/voice/twilio/{call_id}")
 async def twilio_answer(call_id: ConversationId, request: Request):
     services = request.app.state.services
-    raw = await request.body()
-    if len(raw) > 20_000:
-        raise HTTPException(413, "TOO_LARGE")
+    raw = await _body(request, 20_000)
     form = dict(parse_qsl(raw.decode("utf-8", "replace"), keep_blank_values=True))
     if not services.voice.signature_ok(call_id, form, request.headers.get("x-twilio-signature", "")):
         raise HTTPException(403, "BAD_SIGNATURE")

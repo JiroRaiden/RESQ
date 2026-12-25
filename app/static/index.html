@@ -73,6 +73,10 @@ header .tools #new { background: var(--bar-ink); color: #0e3b43; font-weight: 60
 .row:hover:not(:disabled) { background: var(--sunken); }
 .row[aria-current=true] { background: var(--pick); }
 .row b, .row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.why { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; margin-top: 3px; }
+.row .why > span { white-space: normal; }
+.row .why > b { flex: none; }
+.note { padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .empty { padding: 28px 20px; color: var(--soft); display: grid; gap: 10px; justify-items: start; }
@@ -230,6 +234,9 @@ const $ = (q, from = document) => from.querySelector(q);
 const STATUS = { NEEDS_HUMAN: "Needs a person", ACTIVE: "In progress", RESCUED: "Rescued", RTO_CONFIRMED: "Returning", OPTED_OUT: "Opted out", CLOSED: "Closed", NOT_CONTACTED: "Not contacted" };
 const STACK = ["ACTIVE", "NEEDS_HUMAN", "RESCUED", "OPTED_OUT", "RTO_CONFIRMED", "CLOSED"];
 const REASON = { CUSTOMER_NOT_REACHABLE: "Not reachable", ADDRESS_ISSUE: "Address problem", FUTURE_DELIVERY_REQUESTED: "Asked for later", CUSTOMER_REFUSED: "Refused", COD_NOT_READY: "Cash not ready" };
+const EASE = { FUTURE_DELIVERY_REQUESTED: "customer wants it later", CUSTOMER_NOT_REACHABLE: "one reply can fix it", COD_NOT_READY: "can pay online", ADDRESS_ISSUE: "needs an address", CUSTOMER_REFUSED: "customer refused it" };
+const DELIVERY = { PENDING: "sending", SENDING: "sending", SENT: "sent", DELIVERED: "delivered", READ: "read", UNKNOWN: "may not have arrived", FAILED: "not delivered" };
+const UNSENT = { 190: "the WhatsApp access token has expired", 131030: "this phone is not on the tester list", 131047: "24 hours have passed since the customer wrote", WINDOW_CLOSED: "24 hours have passed since the customer wrote" };
 const LANG = { en: "English", hi: "Hindi", hinglish: "Hinglish", ta: "Tamil" };
 const SLOT = { morning: "morning", afternoon: "afternoon", evening: "evening" };
 const ACTION = { reattempt: "New delivery attempt", address: "Address change", "payment-mode": "Change to online payment", rto: "Return to sender", "opt-out": "Stop messages" };
@@ -240,18 +247,19 @@ const EVENT = {
   TMS_WRITE_CONFIRMED: "Delivery system confirmed", TMS_WRITE_UNKNOWN: "Answer lost, checking", TMS_WRITE_FAILED: "Delivery system refused", TMS_WRITE_ESCALATED: "Could not be confirmed, needs a check",
   TMS_WRITE_BLOCKED: "Held back, an earlier update is unresolved", TMS_WRITE_RESOLVED: "Checked by a person", OPTED_OUT: "Customer opted out", HUMAN_TAKEOVER: "Taken over",
   AUTOMATION_RESUMED: "Given back to the agent", OPERATOR_CLOSED: "Closed by a person", PERSONAL_DATA_VIEWED: "Personal details viewed", NEEDS_HUMAN: "Agent asked for a person",
-  VOICE_FALLBACK_TRIGGERED: "Voice call", VOICE_ANSWERED: "Key pressed on call", CLOSED_POLITE_REFUSAL: "Order declined", CLOSED_ABUSE: "Closed after abuse" };
+  VOICE_FALLBACK_TRIGGERED: "Voice call", VOICE_ANSWERED: "Key pressed on call", CLOSED_POLITE_REFUSAL: "Order declined", CLOSED_ABUSE: "Closed after abuse",
+  VOICE_NOTE_READ: "Voice note written down", VOICE_NOTE_UNCLEAR: "Voice note not understood", CHAT_REPLACED: "Customer started a new test parcel" };
 const WHY = { NO_REPLY: "no reply after the reminder", RETRY_LIMIT: "several unclear answers", FRAUD_CONCERN: "fraud concern", CUSTOMER_ASKED: "customer asked", UNSURE_WHO_ORDERED: "unsure who ordered",
   CUSTOMER_REPORTS_DONE: "customer says it is done", CHANGE_AFTER_RETURN: "change after a return", ASKED_ON_CALL: "asked during the call", BRAND_NOT_ALLOWED: "brand does not allow this", BRAND_RTO_NOT_ALLOWED: "brand does not allow returns", ALREADY_BOOKED: "a delivery is already booked" };
 const ERROR = { NOT_THE_OWNER: "Take over the chat first. Someone else owns it, or the customer opted out.", OWNED_BY_ANOTHER_PERSON: "Someone else took this chat over.", OPTED_OUT: "The customer opted out. No more messages can be sent.",
   WRITE_UNRESOLVED: "An update to the delivery system is still unresolved. Settle it on the right first.", BRAND_NOT_ALLOWED: "This brand does not allow that change.", ALREADY_BOOKED: "A delivery is already booked. The delivery system cannot cancel it, so a second date would book twice.",
   ALREADY_RETURNED: "The parcel is already on its way back.", DATE_IS_SUNDAY: "There are no deliveries on Sunday.", DATE_OUT_OF_WINDOW: "Choose a day from today to three days ahead.", INVALID_PAYLOAD: "Some details are missing or not valid.",
-  NOT_SERVICEABLE: "Deliveries are not available at this pincode.", TMS_DISAGREES: "The delivery system shows something else, so this stays open.", TOO_MANY_ATTEMPTS: "Too many attempts. Wait a minute.", WRONG_PASSWORD: "That password is not right.",
+  VOICE_NOTES_OFF: "Voice notes are switched off on this server.", NOT_SERVICEABLE: "Deliveries are not available at this pincode.", TMS_DISAGREES: "The delivery system shows something else, so this stays open.", TOO_MANY_ATTEMPTS: "Too many attempts. Wait a minute.", WRONG_PASSWORD: "That password is not right.",
   PASSWORD_NOT_CONFIGURED: "This server has no desk password yet. Set RESQ_CONSOLE_PASSWORD.", EARLIER_WRITE_UNRESOLVED: "An earlier update is still unresolved, so nothing was sent." };
 const PHRASES = {
   en: ["Tomorrow evening", "Yes", "No", "I never ordered this", "STOP"], hinglish: ["Kal shaam ko bhej do", "Haan sahi hai", "Nahi", "Maine order nahi kiya", "STOP"],
   hi: ["कल शाम को भेज दीजिए", "हाँ, सही है", "नहीं", "मैंने ऑर्डर नहीं किया", "बंद करो"], ta: ["நாளை மாலை", "ஆம், சரி", "இல்லை", "நான் ஆர்டர் செய்யவில்லை", "நிறுத்து"] };
-const state = { me: null, status: null, open: null, revealed: null, rows: 50, view: "desk", simulator: true, live: null, metrics: null };
+const state = { me: null, status: null, open: null, revealed: null, rows: 50, view: "desk", simulator: true, voice: false, urgent: false, live: null, metrics: null };
 const drawn = {};
 
 // Text from customers only ever enters the page through textContent.
@@ -299,7 +307,7 @@ async function run(button, work, done) {
 // Sign in
 async function showSignIn() {
   const s = await fetch("/api/session").then(r => r.json());
-  state.simulator = s.simulator;
+  state.simulator = s.simulator; state.voice = s.voice_notes;
   if (s.name) { state.me = s.name; $("#sign").hidden = true; $("#app").hidden = false; $("#who").textContent = s.name; $("#new").hidden = !s.simulator; return refresh(); }
   state.me = null; $("#app").hidden = true; $("#sign").hidden = false; $("#pw").hidden = !s.needs_password;
   $("#sign-note").textContent = s.available ? "" : ERROR.PASSWORD_NOT_CONFIGURED;
@@ -323,7 +331,7 @@ options($("#filters [name=reason]"), REASON, "All reasons"); options($("#filters
 options($("#dialog [name=reason]"), REASON); options($("#dialog [name=language]"), LANG);
 let typing;
 $("#filters").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { state.rows = 50; refresh(); }, 250); });
-$("#clear").onclick = () => { $("#filters").querySelectorAll("[name]").forEach(i => i.value = ""); state.status = null; refresh(); };
+$("#clear").onclick = () => { $("#filters").querySelectorAll("[name]").forEach(i => i.value = ""); state.status = null; state.urgent = false; refresh(); };
 $("#more").onclick = e => e.target.setAttribute("aria-expanded", $("#filters").classList.toggle("shown"));
 $("#sync").onclick = e => run(e.target, async () => { toast("Reading failed deliveries. The first time takes over a minute, because the delivery system limits how fast we may ask."); const r = await api("/console/sync", {}); toast(r.new ? `${r.new} new failed deliveries` : "No new failed deliveries"); });
 $("#contact").onclick = e => run(e.target, async () => { const r = await api("/console/outreach", { count: 5 }); toast(r.started ? `${r.started} first messages created. WhatsApp is simulated, so none reach a real phone.` : "Everyone has been contacted"); });
@@ -349,6 +357,7 @@ async function refresh() {
   try {
     const q = chosen(), list = new URLSearchParams(q);
     if (state.status) list.set("status", state.status);
+    if (state.urgent) list.set("urgent", "true");
     list.set("limit", Math.min(state.rows, 100));
     const at = state.open;
     const [queue, metrics, one] = await Promise.all([api("/console/queue?" + list), api("/console/metrics?" + q), at && api(`/console/shipments/${at.tenant_id}/${encodeURIComponent(at.awb)}`)]);
@@ -371,17 +380,26 @@ function drawFigures(m) {
 
 function drawQueue(q) {
   if (!same("brands", q.options.brand)) options($("#filters [name=brand]"), Object.fromEntries(q.options.brand.map(b => [b, b])), "All brands");
-  if (same("queue", [q.rows, q.counts, q.total, state.status, state.open?.awb])) return;
+  if (same("queue", [q.rows, q.counts, q.total, state.status, state.urgent, state.open?.awb])) return;
   const all = Object.values(q.counts).reduce((a, b) => a + b, 0);
-  const tab = (key, text, n) => el("button", { "aria-pressed": String(state.status === key), onclick: () => { state.status = key; state.rows = 50; refresh(); } }, `${text} `, el("span", { className: "num soft" }, String(n)));
-  $("#tabs").replaceChildren(tab(null, "All", all), ...Object.entries(STATUS).map(([k, t]) => tab(k, t, q.counts[k])));
+  const tab = (key, text, n) => el("button", { "aria-pressed": String(!state.urgent && state.status === key), onclick: () => { state.status = key; state.urgent = false; state.rows = 50; refresh(); } }, `${text} `, el("span", { className: "num soft" }, String(n)));
+  const first = el("button", { "aria-pressed": String(state.urgent), title: "Open shipments in the order that is most worth your time", onclick: () => { state.urgent = !state.urgent; state.status = null; state.rows = 50; refresh(); } }, "Save these first");
+  $("#tabs").replaceChildren(first, tab(null, "All", all), ...Object.entries(STATUS).map(([k, t]) => tab(k, t, q.counts[k])));
   const rows = q.rows.map(r => el("button", { className: "row", "aria-current": String(state.open?.awb === r.awb && state.open?.tenant_id === r.tenant_id), onclick: () => open(r) },
     el("b", {}, r.brand), badge(r.status, STATUS[r.status]),
     el("span", { className: "small" }, `${REASON[r.reason] || r.reason}, ${r.city || "city unknown"}`), el("span", { className: "small soft" }, LANG[r.language] || ""),
-    el("span", { className: "small soft num" }, r.awb), el("span", { className: "small soft num" }, r.owner ? `with ${r.owner}` : when(r.updated_at))));
+    el("span", { className: "small soft num" }, r.awb), el("span", { className: "small soft num" }, r.owner ? `with ${r.owner}` : r.channel ? "on WhatsApp" : when(r.updated_at)),
+    state.urgent && el("span", { className: "why" }, el("b", { className: "num" }, String(r.priority.score)), el("span", { className: "small" }, reasons(r)))));
+  if (state.urgent && rows.length) rows.unshift(el("p", { className: "note small soft" }, "Scored out of 100 by fixed rules: up to 40 points for the order value, 30 for a repeated failure and 30 for how easily a chat can fix the reason. It is not a prediction."));
   if (!rows.length) rows.push(el("div", { className: "empty" }, el("p", {}, all ? "No shipments have this status." : "No failed deliveries match. Fetch new failures, or create a test customer to try RESQ.")));
   else if (q.total > q.rows.length) rows.push(q.rows.length < 100 ? el("button", { className: "plain", onclick: () => { state.rows = 100; refresh(); } }, `Show more of ${q.total}`) : el("p", { className: "empty small" }, `Showing 100 of ${q.total}. Use the filters to narrow the list.`));
   const top = $("#rows").scrollTop; $("#rows").replaceChildren(...rows); $("#rows").scrollTop = top;
+}
+
+// Says in words why a shipment has its place in "Save these first".
+function reasons(r) {
+  const p = r.priority.parts;
+  return [`₹${r.cod_amount ?? "?"} at stake (+${p.value})`, `${r.attempt_no > 1 ? "failed " + r.attempt_no + " times" : "first failure"} (+${p.attempts})`, `${EASE[r.reason] || "reason unclear"} (+${p.reason})`].join(", ");
 }
 
 function open(r) {
@@ -403,12 +421,12 @@ function drawOne(d) {
   }
   const mine = d.owner === state.me, c = d.conversation_id && `/console/conversations/${d.conversation_id}`;
   // Rebuild the frame only when its controls change, so that a half-written reply survives.
-  if (!same("one", [d.awb, d.tenant_id, d.conversation_id, d.owner, d.status, d.state, d.language, !!shown, d.call, d.reminder_sent, !d.deadline_at])) {
+  if (!same("one", [d.awb, d.tenant_id, d.conversation_id, d.owner, d.status, d.state, d.language, !!shown, d.call, d.reminder_sent, !d.deadline_at, d.channel])) {
     const a = d.customer.address;
     const head = el("div", { className: "top" },
       el("div", { className: "line" }, el("button", { className: "back", onclick: () => { $("#desk").classList.remove("open"); state.open = null; refresh(); } }, "Back to queue"),
         el("h2", { style: "flex:1" }, `${d.brand}: ${d.items.join(", ") || "order"}`), badge(d.status, STATUS[d.status])),
-      el("p", { className: "small" }, `${REASON[d.reason] || d.reason}. Attempt ${d.attempt_no ?? "?"}, ₹${d.cod_amount ?? "?"} on delivery. ${LANG[d.language] || ""}.`),
+      el("p", { className: "small" }, `${REASON[d.reason] || d.reason}. Attempt ${d.attempt_no ?? "?"}, ₹${d.cod_amount ?? "?"} on delivery. ${LANG[d.language] || ""}.${d.channel ? " This is a real WhatsApp chat." : ""}`),
       el("div", { className: "line small" }, el("span", { className: "num" }, d.awb),
         shown ? el("span", {}, `${d.customer.name}, ${d.customer.phone}, ${typeof a === "object" ? [a.line1, a.landmark, a.city, a.pincode].filter(Boolean).join(", ") : a}`)
               : el("button", { className: "plain", title: "This is recorded in the timeline", onclick: e => run(e.target, async () => { state.revealed = await api(`/console/shipments/${d.tenant_id}/${encodeURIComponent(d.awb)}/reveal`, {}); drawn.chat = null; }) }, "Show personal details")));
@@ -419,13 +437,13 @@ function drawOne(d) {
     } else {
       parts.push(ownerBar(d, c, mine), el("div", { className: "scroll", id: "chat", tabIndex: 0, "aria-label": "Messages" }));
       if (mine) parts.push(staffTools(d, c));
-      if (state.simulator) parts.push(phone(d));
+      if (state.simulator && (!d.channel || d.deadline_at)) parts.push(phone(d));
     }
     $("#talk").replaceChildren(...parts); drawn.chat = null;
   }
   if (c && !same("chat", d.messages)) {
     const chat = $("#chat"), who = { agent: "RESQ agent", human: "Your team", customer: "Customer" };
-    chat.replaceChildren(...d.messages.map(m => el("div", { className: "msg " + m.sender, dir: "auto" }, m.text, el("small", {}, `${who[m.sender]}, ${when(m.at)}`))));
+    chat.replaceChildren(...d.messages.map(m => el("div", { className: "msg " + m.sender, dir: "auto" }, m.text, el("small", {}, [who[m.sender], m.spoken && "voice note, written down", when(m.at), DELIVERY[m.delivery], m.delivery === "FAILED" && UNSENT[m.delivery_code]].filter(Boolean).join(", ")))));
     chat.scrollTop = chat.scrollHeight;
   }
   drawFacts(d);
@@ -483,14 +501,24 @@ function phone(d) {
   const base = `/simulator/conversations/${d.conversation_id}`;
   const text = el("input", { placeholder: "Type as the customer", "aria-label": "Message as the customer", maxLength: 1000 });
   const send = el("button", {}, "Send as customer");
+  const voice = el("input", { type: "file", accept: "audio/*", hidden: true, "aria-label": "Voice note file", onchange: () => {
+    const f = voice.files[0]; voice.value = "";
+    if (f) run(speak, async () => {
+      toast("Listening to the voice note…");
+      const r = await fetch("/api" + base + "/voice", { method: "POST", headers: { "Content-Type": f.type || "audio/ogg" }, body: f });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(r.status === 413 ? "That recording is too long. Keep it under a minute." : ERROR[data.detail] || "The voice note could not be sent.");
+    });
+  } });
+  const speak = el("button", { type: "button", title: "The recording goes to Google unmasked. Use made-up details only.", onclick: () => voice.click() }, "Send a voice note");
   const say = t => t.trim() && run(send, () => api(base + "/messages", { text: t }));
   // While a person writes, the simulator folds away to leave room for the chat.
   return el("details", { className: "write phone", open: d.owner !== state.me },
-    el("summary", {}, "Customer's phone, simulated"),
+    el("summary", {}, d.channel ? "Waiting time" : "Customer's phone, simulated"),
     el("div", { className: "chips" },
       d.deadline_at && el("button", { className: "plain", title: "Acts as if the customer stayed silent until the next step", onclick: e => run(e.target, () => api(base + "/skip-wait", {}), "Waiting time skipped") }, d.reminder_sent ? "Skip to the next step" : "Skip to the reminder"),
-      ...(PHRASES[d.language] || PHRASES.en).map(p => el("button", { onclick: () => say(p) }, p))),
-    el("form", { onsubmit: async e => { e.preventDefault(); const t = text.value; text.value = ""; if (!await say(t)) text.value = t; } }, text, send));
+      ...(d.channel ? [] : PHRASES[d.language] || PHRASES.en).map(p => el("button", { onclick: () => say(p) }, p))),
+    !d.channel && el("form", { onsubmit: async e => { e.preventDefault(); const t = text.value; text.value = ""; if (!await say(t)) text.value = t; } }, text, send, state.voice && speak, state.voice && voice));
 }
 
 function describe(w) {

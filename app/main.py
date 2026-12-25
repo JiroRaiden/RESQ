@@ -29,10 +29,12 @@ from app.safety import install_log_scrubbing
 from app.tenants import TMSGateway
 from app.tms_client import TMSError, TMSRejected
 from app.voice_fallback import VoiceFallback
+from app.whatsapp import WhatsApp
 
 log = logging.getLogger("resq")
 RECOVERY_INTERVAL_S = 30
 FOLLOW_UP_INTERVAL_S = 15
+WHATSAPP_INTERVAL_S = 2  # for messages that no incoming one triggers, such as a team reply
 INDEX = Path(__file__).parent / "static" / "index.html"
 PAGE_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;"
@@ -46,7 +48,8 @@ class Services:
 
     def __init__(self, settings: Settings, *, tms_transport: httpx.AsyncBaseTransport | None = None,
                  llm_transport: httpx.AsyncBaseTransport | None = None,
-                 voice_transport: httpx.AsyncBaseTransport | None = None):
+                 voice_transport: httpx.AsyncBaseTransport | None = None,
+                 whatsapp_transport: httpx.AsyncBaseTransport | None = None):
         self.settings = settings
         self.db = Database(settings.db_path)
         self.cipher = Cipher.load(settings.secret_key, settings.db_path)
@@ -59,6 +62,7 @@ class Services:
         self._account_lock = asyncio.Lock()
         self.agent = Agent(self.db, self.cipher, self.gateway, self.operations, self.ingestor, settings,
                            BrandDirectory(settings.brands_file), self.llm, self.voice)
+        self.whatsapp = WhatsApp(settings, self.db, self.cipher, self.gateway, self.agent, self.llm, self.desk, whatsapp_transport)
 
     async def desk(self) -> str:
         """The TMS account of the console: the configured key, else a free sandbox account."""
@@ -79,12 +83,15 @@ class Services:
                 ("follow-up", FOLLOW_UP_INTERVAL_S, self.agent.follow_up)]
         if self.settings.tms_api_key and self.settings.poll_interval_s:
             jobs.append(("polling", self.settings.poll_interval_s, self._poll))
+        if self.whatsapp.enabled:
+            jobs.append(("whatsapp", WHATSAPP_INTERVAL_S, self.whatsapp.work))
         return jobs
 
     async def _poll(self) -> None:
         await self.ingestor.poll(await self.desk())
 
     async def aclose(self) -> None:
+        await self.whatsapp.aclose()
         await self.agent.drain()
         await self.operations.drain()
         await self.llm.aclose()

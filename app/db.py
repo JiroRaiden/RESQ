@@ -123,6 +123,42 @@ CREATE TABLE IF NOT EXISTS voice_calls (
     digit TEXT,
     created_at TEXT NOT NULL
 );
+-- Real WhatsApp chats. The number is encrypted and `contact` is its keyed hash.
+CREATE TABLE IF NOT EXISTS whatsapp_contacts (
+    contact TEXT PRIMARY KEY,
+    address_enc BLOB NOT NULL,
+    conversation_id TEXT REFERENCES conversations(id),  -- the chat this phone is in now
+    last_inbound_at REAL NOT NULL  -- WhatsApp allows free text for 24 hours after this
+);
+CREATE INDEX IF NOT EXISTS ix_whatsapp_contacts_conversation ON whatsapp_contacts(conversation_id);
+-- Stored before Meta gets its answer, so that a restart loses nothing.
+CREATE TABLE IF NOT EXISTS whatsapp_inbox (
+    id TEXT PRIMARY KEY,  -- Meta's message id: a repeated delivery is ignored
+    contact TEXT NOT NULL,
+    payload_enc BLOB,  -- removed once handled
+    state TEXT NOT NULL CHECK (state IN ('NEW', 'DONE', 'STARTED', 'IGNORED', 'FAILED')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_at REAL NOT NULL,
+    received_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_whatsapp_inbox_new ON whatsapp_inbox(next_at) WHERE state='NEW';
+-- Written in the same transaction as the message itself.
+CREATE TABLE IF NOT EXISTS whatsapp_outbox (
+    message_id TEXT PRIMARY KEY REFERENCES messages(id),
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    state TEXT NOT NULL DEFAULT 'PENDING' CHECK (state IN
+        ('PENDING', 'SENDING', 'SENT', 'DELIVERED', 'READ', 'FAILED', 'UNKNOWN')),
+    wamid TEXT,
+    code TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_at REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_whatsapp_outbox_pending ON whatsapp_outbox(conversation_id) WHERE state='PENDING';
+CREATE INDEX IF NOT EXISTS ix_whatsapp_outbox_wamid ON whatsapp_outbox(wamid);
+-- Messages that were spoken. The recording itself is never stored.
+CREATE TABLE IF NOT EXISTS voice_notes (
+    message_id TEXT PRIMARY KEY REFERENCES messages(id)
+);
 CREATE TABLE IF NOT EXISTS shipment_events (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     event_id TEXT NOT NULL UNIQUE,
@@ -162,6 +198,7 @@ EVENT_TYPES = frozenset({
     "TMS_WRITE_RESOLVED",
     # Automation asked for a person. HUMAN_TAKEOVER is recorded when one takes the chat.
     "NEEDS_HUMAN", "AUTOMATION_RESUMED", "OPERATOR_CLOSED", "PERSONAL_DATA_VIEWED", "VOICE_ANSWERED",
+    "VOICE_NOTE_READ", "VOICE_NOTE_UNCLEAR", "CHAT_REPLACED",
 })
 
 # Only these keys may appear in event metadata. Names, phones and addresses have

@@ -16,6 +16,14 @@ from app.db import Database, timeline
 STATUSES = ("ACTIVE", "RESCUED", "RTO_CONFIRMED", "OPTED_OUT", "NEEDS_HUMAN", "CLOSED", "NOT_CONTACTED")
 FILTERS = ("reason", "brand", "language")
 
+# "Save these first": fixed points out of 100, chosen by judgement. This is not a prediction:
+# the pilot data does not say which parcels were delivered in the end.
+VALUE_POINTS = ((1200, 40), (800, 30), (400, 20), (0, 10))  # rupees at stake, points
+REPEAT_FAILURE, FIRST_FAILURE = 30, 10
+REASON_POINTS = {"FUTURE_DELIVERY_REQUESTED": 30, "CUSTOMER_NOT_REACHABLE": 25, "COD_NOT_READY": 20,
+                 "ADDRESS_ISSUE": 20, "CUSTOMER_REFUSED": 5}  # how easily one chat can fix it
+OPEN_STATUSES = ("NOT_CONTACTED", "ACTIVE", "NEEDS_HUMAN")
+
 _ROWS = """
 SELECT s.tenant_id, s.awb, s.brand, s.reason_code AS reason, s.city, s.cod_amount, s.items_json, s.attempt_no,
        s.attempted_at, s.preferred_language, c.id AS conversation_id, c.state, c.owner, c.reminder_sent, c.deadline_at,
@@ -26,7 +34,8 @@ SELECT s.tenant_id, s.awb, s.brand, s.reason_code AS reason, s.city, s.cod_amoun
        (SELECT MIN(updated_at) FROM tms_operations o WHERE o.tenant_id=s.tenant_id AND o.awb=s.awb
            AND o.action='rto' AND o.state IN ('SUCCEEDED','RECONCILED')) AS returned_at,
        (SELECT o.state FROM tms_operations o WHERE o.tenant_id=s.tenant_id AND o.awb=s.awb
-           ORDER BY o.state IN ('PENDING','IN_PROGRESS','UNKNOWN','ESCALATED') DESC, o.rowid DESC LIMIT 1) AS last_write
+           ORDER BY o.state IN ('PENDING','IN_PROGRESS','UNKNOWN','ESCALATED') DESC, o.rowid DESC LIMIT 1) AS last_write,
+       CASE WHEN EXISTS (SELECT 1 FROM whatsapp_contacts w WHERE w.conversation_id=c.id) THEN 'whatsapp' END AS channel
 FROM shipments s LEFT JOIN conversations c ON c.rowid =
      (SELECT MAX(rowid) FROM conversations l WHERE l.tenant_id=s.tenant_id AND l.awb=s.awb)
 """
@@ -55,11 +64,24 @@ def _sync(write_state: str | None) -> str:
     return {"FAILED": "REJECTED", "ESCALATED": "NEEDS_CHECK"}.get(write_state, "CHECKING")
 
 
+def priority(cod_amount: int | None, attempt_no: int | None, reason: str) -> dict:
+    parts = {"value": next(points for least, points in VALUE_POINTS if max(cod_amount or 0, 0) >= least),
+             "attempts": REPEAT_FAILURE if (attempt_no or 1) > 1 else FIRST_FAILURE,
+             "reason": REASON_POINTS.get(reason, 10)}
+    return {"score": sum(parts.values()), "parts": parts}
+
+
 def _minutes(start: str | None, end: str | None) -> float | None:
     try:
         return (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds() / 60
     except (TypeError, ValueError):
         return None
+
+
+def _by_priority(rows: list[dict]) -> list[dict]:
+    """Highest score first; among equals, the latest failure."""
+    rows = sorted(rows, key=lambda r: r["attempted_at"] or "", reverse=True)
+    return sorted(rows, key=lambda r: -r["priority"]["score"])
 
 
 class Board:
@@ -78,19 +100,27 @@ class Board:
                 continue
             row = dict(raw)
             row |= {"status": _status(raw), "sync": _sync(raw["last_write"]), "day": day,
-                    "items": [str(i.get("name")) for i in json.loads(raw["items_json"])]}
+                    "items": [str(i.get("name")) for i in json.loads(raw["items_json"])],
+                    "priority": priority(raw["cod_amount"], raw["attempt_no"], raw["reason"])}
             rows.append(row)
         return rows
 
-    def queue(self, filters: dict, status: str | None, offset: int, limit: int) -> dict:
+    def to_contact(self, tenant_id: str, count: int) -> list[str]:
+        """The parcels nobody has contacted, most worth saving first."""
+        rows = [r for r in self._rows({}) if r["tenant_id"] == tenant_id and r["status"] == "NOT_CONTACTED"]
+        return [r["awb"] for r in _by_priority(rows)[:count]]
+
+    def queue(self, filters: dict, status: str | None, offset: int, limit: int, *, urgent: bool = False) -> dict:
         rows = self._rows(filters)
         counts = Counter(r["status"] for r in rows)
         chosen = [r for r in rows if status in (None, r["status"])]
         # Chats that need a person, then the latest activity, then parcels nobody has contacted.
         chosen.sort(key=lambda r: r["updated_at"], reverse=True)
         chosen.sort(key=lambda r: {"NEEDS_HUMAN": 0, "NOT_CONTACTED": 2}.get(r["status"], 1))
+        if urgent:
+            chosen = _by_priority([r for r in chosen if r["status"] in OPEN_STATUSES])
         fields = ("tenant_id", "awb", "brand", "reason", "city", "cod_amount", "items", "language", "status", "sync",
-                  "owner", "conversation_id", "updated_at", "attempted_at", "attempt_no")
+                  "owner", "conversation_id", "updated_at", "attempted_at", "attempt_no", "priority", "channel")
         return {"counts": {s: counts[s] for s in STATUSES}, "total": len(chosen),
                 "rows": [{k: r[k] for k in fields} for r in chosen[offset:offset + limit]]}
 
@@ -157,9 +187,12 @@ class Board:
             return self._cipher.open(secrets[token]) if token in secrets else otherwise
 
         messages = [{"id": m["id"], "sender": m["sender"], "at": m["created_at"],
-                     "text": shown(f"message:{m['id']}", m["masked_text"])}
+                     "text": shown(f"message:{m['id']}", m["masked_text"]), "spoken": bool(m["spoken"]),
+                     "delivery": m["delivery"], "delivery_code": m["code"]}
                     for m in self._db.all(
-                        "SELECT m.* FROM messages m JOIN conversations c ON c.id=m.conversation_id"
+                        "SELECT m.*, o.state AS delivery, o.code, v.message_id IS NOT NULL AS spoken FROM messages m"
+                        " JOIN conversations c ON c.id=m.conversation_id LEFT JOIN whatsapp_outbox o ON o.message_id=m.id"
+                        " LEFT JOIN voice_notes v ON v.message_id=m.id"
                         " WHERE c.tenant_id=? AND c.awb=? ORDER BY m.rowid", (tenant_id, awb))]
         writes = [{"id": o["id"], "action": o["action"], "state": o["state"], "sync": _sync(o["state"]), "code": o["code"],
                    "sends": o["sends"], "at": o["updated_at"],
@@ -167,7 +200,7 @@ class Board:
                   for o in self._db.all("SELECT * FROM tms_operations WHERE tenant_id=? AND awb=? ORDER BY rowid", (tenant_id, awb))]
         call = self._db.one("SELECT v.* FROM voice_calls v WHERE conversation_id=?", (row["conversation_id"],))
         fields = ("tenant_id", "awb", "brand", "reason", "city", "cod_amount", "items", "language", "status", "sync", "state",
-                  "owner", "conversation_id", "attempted_at", "attempt_no", "reminder_sent", "deadline_at")
+                  "owner", "conversation_id", "attempted_at", "attempt_no", "reminder_sent", "deadline_at", "priority", "channel")
         return {**{k: row[k] for k in fields}, "revealed": reveal, "messages": messages, "writes": writes,
                 "customer": {"name": shown("[CUSTOMER_NAME]", "[CUSTOMER_NAME]"), "phone": shown("[PHONE]", "[PHONE]"),
                              "address": shown("[ADDRESS]", "[ADDRESS]")},

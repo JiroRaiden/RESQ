@@ -4,7 +4,7 @@
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -n 4 -m "not live"       # offline, about 15 seconds
+pytest -n 4 -m "not live"       # offline, about 20 seconds
 RESQ_LIVE_TMS=1 pytest -n 4 -m live  # real sandbox, about 90 seconds
 ```
 
@@ -14,9 +14,21 @@ Live tests create their own free sandbox tenants. They need no key.
 
 `deploy/check.py` passed 6 of 6 against <https://13-126-32-252.sslip.io> and the live TMS: health, two access checks, a Hinglish booking, a Tamil opt-out and an English return, each recorded once. It was run on the server itself. See [deployment.md](deployment.md).
 
+## WhatsApp, voice notes and ranking (25 Dec 2026)
+
+The offline suite now has **1,676 tests, all passing**; the 24 live TMS tests passed again. 49 are new, 47 of them in `test_whatsapp.py`.
+
+- Meta and Gemini are simulated from their documentation: signatures, repeated and out-of-order requests, delivery reports, lost answers, an expired token, a restart in the middle of a send.
+- A spoken date in English, Hindi and Tamil is read back; a spoken yes books nothing, a typed one books once.
+- The phone number was searched for in the whole database and the log, and not found.
+- Six protections were removed one at a time (signature, typed yes, silence after STOP, 24 hours, media host, no resend after a lost answer); the tests failed each time.
+- The desk was driven in Chrome at 1400 and 390 pixels wide, without script errors. The Caddy size limits were checked with a real Caddy.
+
+**Not tested:** a real phone, a real recording, and Meta's own servers.
+
 ## LLM reading almost every message (23 Dec 2026)
 
-The offline suite now has **1,627 tests, all passing**; the 24 live tests passed again, without an LLM. The LLM is simulated in all of them.
+The offline suite then had **1,627 tests, all passing**; the 24 live tests passed again, without an LLM. The LLM is simulated in all of them.
 
 - The 300 pilot and 181 further conversations are replayed with an LLM that names one meaning per message, as the real one must. The first run lost an insult in 6 of the 300; abuse now stays with the rules.
 - Wrong labels: none of the 18 books against a customer who objects. This test found that a wrong "confirm" could book when the rules understood nothing. A write now needs both.

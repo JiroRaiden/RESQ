@@ -1,6 +1,12 @@
 {$SITE_ADDRESS} {
 	header Strict-Transport-Security "max-age=31536000"
-	request_body {
+	# Meta may send up to 3 MB at once, and a voice note is larger than any form.
+	@large path /api/whatsapp /api/simulator/conversations/*/voice
+	@small not path /api/whatsapp /api/simulator/conversations/*/voice
+	request_body @large {
+		max_size 3MB
+	}
+	request_body @small {
 		max_size 100KB
 	}
 	reverse_proxy resq:8000 {

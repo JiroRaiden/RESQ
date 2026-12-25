@@ -73,7 +73,25 @@ class Settings(BaseSettings):
     voice_exotel_app: str = ""  # id of the Exotel call flow
     public_url: str = ""  # needed for key presses on Twilio calls
 
+    # Voice notes: Gemini writes down what the customer said. A recording cannot be masked first,
+    # so this is a separate switch and stays off unless someone decides to turn it on.
+    voice_notes: bool = False
+    voice_note_model: str = ""  # empty: the same model as RESQ_LLM_MODEL
+    voice_note_timeout_s: float = Field(25.0, gt=0)
+
+    # A real WhatsApp number through Meta's Cloud API. All four are needed.
+    whatsapp_phone_number_id: str = Field("", pattern=r"^\d*$")
+    whatsapp_token: str = Field("", repr=False)
+    whatsapp_app_secret: str = Field("", repr=False)
+    whatsapp_verify_token: str = Field("", repr=False)
+    whatsapp_api_base: str = "https://graph.facebook.com/v26.0"
+
     enable_eval_hooks: bool = Field(False, validation_alias="ENABLE_EVAL_HOOKS")
+
+    @property
+    def whatsapp_enabled(self) -> bool:
+        return bool(self.whatsapp_phone_number_id and self.whatsapp_token and self.whatsapp_app_secret
+                    and self.whatsapp_verify_token)
 
     @property
     def llm_enabled(self) -> bool:

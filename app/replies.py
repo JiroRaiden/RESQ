@@ -201,6 +201,25 @@ TEXT: dict[str, dict[str, str]] = {
         "hi": "माफ़ कीजिए, यह समझ नहीं आया।",
         "ta": "மன்னிக்கவும், அது புரியவில்லை.",
     },
+    # Voice notes and other messages that are not text
+    "voice_unclear": {
+        "en": "Sorry, I could not understand the voice note. Please type your message.",
+        "hinglish": "Maaf kijiye, voice note samajh nahi aaya. Kripya message likhkar bhejein.",
+        "hi": "माफ़ कीजिए, वॉइस नोट समझ नहीं आया। कृपया संदेश लिखकर भेजें।",
+        "ta": "மன்னிக்கவும், குரல் பதிவு புரியவில்லை. தயவுசெய்து செய்தியை எழுதி அனுப்புங்கள்.",
+    },
+    "only_text": {
+        "en": "Sorry, I cannot read that kind of message here. Please type your answer.",
+        "hinglish": "Maaf kijiye, main yahan aisa message nahi padh sakta. Kripya jawab likhkar bhejein.",
+        "hi": "माफ़ कीजिए, यहाँ इस तरह का संदेश नहीं पढ़ा जा सकता। कृपया जवाब लिखकर भेजें।",
+        "ta": "மன்னிக்கவும், இந்த வகைச் செய்தியை இங்கே படிக்க முடியாது. தயவுசெய்து பதிலை எழுதி அனுப்புங்கள்.",
+    },
+    "type_yes": {
+        "en": "Thank you. A voice note can be misheard, so please type YES to confirm.",
+        "hinglish": "Shukriya. Voice note sunne mein galti ho sakti hai, isliye confirm karne ke liye HAAN likhkar bhejein.",
+        "hi": "धन्यवाद। वॉइस नोट सुनने में गलती हो सकती है, इसलिए पुष्टि के लिए हाँ लिखकर भेजें।",
+        "ta": "நன்றி. குரல் பதிவைத் தவறாகக் கேட்டிருக்கலாம், எனவே உறுதிசெய்ய ஆம் என்று எழுதி அனுப்புங்கள்.",
+    },
     # Summaries that need a yes
     "sum_address": {
         "en": "New address: {address}", "hinglish": "Naya address: {address}",

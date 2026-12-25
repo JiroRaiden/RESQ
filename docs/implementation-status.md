@@ -41,7 +41,9 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
 | Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
-| WhatsApp | No real channel. Messages appear in the console and the simulator only |
+| WhatsApp | Built for Meta's Cloud API and tested against simulated requests, 47 tests. **No real message has been sent.** Starting a chat with someone who has not written first needs an approved template, which is not built. See [whatsapp.md](whatsapp.md) |
+| Voice notes | Tested with a simulated Gemini. No real recording has been tried, and accuracy in Hindi and Tamil is unknown |
+| Save these first | Works, and "Contact next 5" follows it. The points are a judgement: the pilot data does not say which parcels were delivered in the end, so they cannot be checked |
 
 ## Not implemented
 
@@ -55,7 +57,8 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 |---|---|
 | Gemini for real customers | A paid Gemini key and a new latency measurement; also needed to finish 3.8 Flash |
 | Comparison with Anthropic | A Claude key. Left out for now by decision |
-| Real WhatsApp messages and phone calls | Business accounts with the providers |
+| Real WhatsApp messages | A Meta developer account with its free test number |
+| Real phone calls | An account with Twilio or Exotel |
 
 ## Gates
 

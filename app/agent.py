@@ -154,9 +154,19 @@ class Agent:
         """Load the NDR and send the opening message. Repeating it does not send twice."""
         return await self._protect(self._start(tenant_id, awb, respect_customer_opt_out))
 
-    async def receive(self, conversation_id: str, text: str, *, message_id: str | None = None) -> list[str]:
-        """Handle one customer message and return the replies, after any TMS write has settled."""
-        return await self._protect(self._receive(conversation_id, text, message_id, time.time()))
+    async def receive(self, conversation_id: str, text: str, *, message_id: str | None = None,
+                      spoken: bool = False) -> list[str]:
+        """Handle one customer message and return the replies, after any TMS write has settled.
+        `spoken` marks text that was written down from a voice note."""
+        return await self._protect(self._receive(conversation_id, text, message_id, time.time(), spoken))
+
+    async def receive_unreadable(self, conversation_id: str, kind: str, *, message_id: str | None = None) -> list[str]:
+        """A customer message without usable text: `kind` is "voice" or "other"."""
+        return await self._protect(self._receive_unreadable(conversation_id, kind, message_id, time.time()))
+
+    async def replace_chat(self, conversation_id: str) -> None:
+        """The person asked for a new test parcel, so this chat must not remind them later."""
+        await self._protect(self._replace_chat(conversation_id))
 
     async def drain(self) -> None:
         await asyncio.gather(*self._running, return_exceptions=True)
@@ -226,7 +236,7 @@ class Agent:
 
     # Receiving
 
-    async def _receive(self, conversation_id, text, message_id, arrived) -> list[str]:
+    async def _receive(self, conversation_id, text, message_id, arrived, spoken=False) -> list[str]:
         async with self._lock(conversation_id):
             conv = self._load(conversation_id)
             text = clean(text)[:MAX_MESSAGE]
@@ -234,6 +244,7 @@ class Agent:
             if repeat is not None:
                 return repeat
             understood = nlu.understand(text, self._today(), asked=conv.memory.asked, brand=conv.brand.name)
+            understood = replace(understood, spoken=spoken)
             inbound = self._store_inbound(conv, text, understood, message_id, arrived)
             if conv.state is S.OPTED_OUT:
                 return []
@@ -255,6 +266,32 @@ class Agent:
             merged = _join(out)
             self._save(conv, [merged], reply_to=inbound)
             return [merged[0]]
+
+    async def _receive_unreadable(self, conversation_id, kind, message_id, arrived) -> list[str]:
+        async with self._lock(conversation_id):
+            conv = self._load(conversation_id)
+            key = f"{conv.id}:{message_id}" if message_id else None
+            if key and (row := self._db.one("SELECT id FROM messages WHERE dedupe_key=?", (key,))):
+                return self._answers(conv, row["id"])
+            note = "(voice note, not understood)" if kind == "voice" else "(a message that is not text)"
+            with self._db.transaction() as tx:
+                inbound = self._add_message(tx, conv, "customer", note, note, dedupe_key=key, at=arrived)
+                if kind == "voice":
+                    add_event(tx, conv.tenant_id, conv.awb, "VOICE_NOTE_UNCLEAR", actor="customer", conversation_id=conv.id)
+            if conv.state is S.OPTED_OUT or conv.owner:
+                return []
+            out = self._miss(conv) if conv.state in _WAITING else None
+            reply = _join(out or [self._say(conv, "voice_unclear" if kind == "voice" else "only_text")])
+            self._save(conv, [reply], reply_to=inbound)
+            return [reply[0]]
+
+    async def _replace_chat(self, conversation_id) -> None:
+        async with self._lock(conversation_id):
+            conv = self._load(conversation_id)
+            if conv.state in _WAITING and not conv.owner:
+                conv.memory.pending, conv.memory.pending_kind = [], None
+                conv.move(S.CLOSED)
+                self._save(conv, events=[("CHAT_REPLACED", {})], actor="customer")
 
     async def _opt_out(self, conv, inbound=None) -> list[str]:
         conv.move(S.OPTED_OUT)
@@ -507,7 +544,7 @@ class Agent:
             if u.has(Intent.WANTS_ORDER) or changed:
                 m.pending, m.pending_kind = [], None
             elif u.has(Intent.CONFIRM, Intent.REFUSE, Intent.NOT_ORDERED):
-                return await self._perform(conv)
+                return await self._confirmed(conv, u)
             elif u.has(Intent.DENY):
                 m.pending, m.pending_kind, m.asked = [], None, None
                 conv.move(S.COLLECTING)
@@ -516,7 +553,7 @@ class Agent:
                 return await self._unsettled(conv, u)
         elif m.pending and not changed:
             if u.has(Intent.CONFIRM) and not u.has(Intent.DENY):
-                return await self._perform(conv)
+                return await self._confirmed(conv, u)
             if u.has(Intent.DENY) and not u.has(Intent.CONFIRM):
                 m.pending, m.pending_kind = [], None
                 m.date = m.slot = None
@@ -732,6 +769,10 @@ class Agent:
 
     # Acting
 
+    async def _confirmed(self, conv: Conversation, u: Understanding) -> list:
+        """A spoken yes was written down by a model, and no model may release a write."""
+        return [self._say(conv, "type_yes")] if u.spoken else await self._perform(conv)
+
     async def _perform(self, conv: Conversation) -> list:
         """Run the confirmed plan. Success is only reported for writes the TMS holds."""
         m = conv.memory
@@ -941,6 +982,9 @@ class Agent:
                    " VALUES (?,?,?,?,?,?,?,?)",
                    (message_id, conv.id, sender, masked, reply_to, dedupe_key, at or time.time(), utcnow()))
         self._vault(conv, f"message:{message_id}", text, tx)
+        if sender != "customer":  # a chat on a real phone: app/whatsapp.py sends it from here
+            tx.execute("INSERT INTO whatsapp_outbox (message_id, conversation_id) SELECT ?, conversation_id"
+                       " FROM whatsapp_contacts WHERE conversation_id=? LIMIT 1", (message_id, conv.id))
         return message_id
 
     def _store_inbound(self, conv, text, u, message_id, arrived) -> str:
@@ -950,6 +994,10 @@ class Agent:
                                        dedupe_key=f"{conv.id}:{message_id}" if message_id else None)
             if tokens:
                 add_event(tx, conv.tenant_id, conv.awb, "PII_MASKED", conversation_id=conv.id, tokens=tokens)
+            if u.spoken:
+                tx.execute("INSERT INTO voice_notes VALUES (?)", (stored,))
+                add_event(tx, conv.tenant_id, conv.awb, "VOICE_NOTE_READ", actor="customer", conversation_id=conv.id,
+                          language=u.language)
         return stored
 
     def _repeated(self, conv, text, message_id, arrived) -> list[str] | None:
@@ -969,6 +1017,10 @@ class Agent:
         if not message_id and (not answers or arrived > answers[-1]["at"]):
             return None
         return [self._original(conv.tenant_id, conv.awb, a["id"]) for a in answers]
+
+    def _answers(self, conv, inbound) -> list[str]:
+        return [self._original(conv.tenant_id, conv.awb, a["id"]) for a in self._db.all(
+            "SELECT id FROM messages WHERE reply_to=? ORDER BY rowid", (inbound,))]
 
     def _stamp(self, minutes: int = 0) -> str:
         """Agent time in the format that `utcnow` stores, so that text comparison works."""

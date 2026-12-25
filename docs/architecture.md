@@ -55,6 +55,7 @@ flowchart TB
 | `app/pincode.py` | Format, recognition, serviceability, COD eligibility | Guess a missing answer |
 | `app/db.py` | Schema, transactions, event log | Update or delete events |
 | `app/voice_fallback.py` | Provider adapter and simulator | Report a simulated call as real |
+| `app/whatsapp.py` | Meta webhook, inbox, outbox, recordings. Details in [whatsapp.md](whatsapp.md) | Decide what to say, or store a recording |
 
 ## 3. Message data flow
 
@@ -278,6 +279,7 @@ erDiagram
 - **One writer at a time.** A conversation has at most one owner. Taking over waits for any reply or TMS write already under way, discards the plan that awaited a yes, and pauses the agent. Every operator route checks ownership in the backend. STOP still works, and it removes the owner.
 - **Safe resume.** The chat cannot go back to the agent, or be closed, while a TMS write is unresolved. A booking made by the operator is known to the agent afterwards.
 - **Operator writes** use the same journal, brand rules and duplicate protection as the agent.
+- **Save these first** adds fixed points: up to 40 for the order value, 30 for a repeated failure, 30 for how easily a chat can fix the reason. The desk shows the sum and its parts. *Contact next 5* uses the same order.
 - **Statuses** are read from the TMS journal, not from the chat. *Rescued* means a re-attempt that the TMS confirmed or RESQ reconciled, without a later return.
 - **Silence.** A reply is awaited for `reminder_after_minutes`. Then one reminder is sent, `reminder_sent` is stored with it in one transaction, and a second is never possible. After `handoff_after_minutes` more, a person takes over. No reminder follows a booking, return, STOP, handoff or takeover. Reminders and calls wait outside 9:00 to 21:00 IST.
 - **Voice fallback** is off by default. It needs `RESQ_VOICE_ENABLED` and the brand's `voice_fallback`, and comes only after the reminder and its wait. A call is stored before dialling and never repeated. The simulator marks every record `simulated`. Twilio webhooks must carry a valid signature.

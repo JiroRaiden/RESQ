@@ -50,6 +50,10 @@ sudo docker compose -f deploy/compose.yaml logs resq | grep "llm unavailable"
 
 The first counts answers received. The second lists failures: status 429 is a used-up limit, 400 or 403 usually a wrong key, `TimeoutError` a late answer. RESQ hides all of them from customers by using the rules, so a wrong key is easy to miss.
 
+## WhatsApp and voice notes
+
+See [whatsapp.md](whatsapp.md) for the settings, the callback address and the verify token.
+
 ## Running it
 
 | Task | Command, from the repository folder |

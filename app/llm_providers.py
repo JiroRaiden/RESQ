@@ -5,6 +5,7 @@ text and token counts. It knows nothing about parcels, states or rules. To add a
 write an adapter, add it to PROVIDERS and to RESQ_LLM_PROVIDER in app/config.py.
 """
 
+import base64
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -22,11 +23,18 @@ class Answer:
     tokens_out: int  # includes thinking, which providers bill as output
 
 
+@dataclass(frozen=True)
+class Audio:
+    mime_type: str
+    data: bytes
+
+
 class Provider(Protocol):
     default_url: str
+    hears: bool  # accepts a recording
 
     def request(self, base: str, model: str, key: str, effort: str, system: str, content: str,
-                schema: dict | None) -> tuple[str, dict, dict]:
+                schema: dict | None, audio: Audio | None = None) -> tuple[str, dict, dict]:
         """URL, headers and JSON body."""
 
     def read(self, body: dict) -> Answer: ...
@@ -37,8 +45,9 @@ class OpenAICompatible:
     because these hosts differ in how they enforce a schema."""
 
     default_url = ""
+    hears = False
 
-    def request(self, base, model, key, effort, system, content, schema):
+    def request(self, base, model, key, effort, system, content, schema, audio=None):
         return f"{base}/chat/completions", {"Authorization": f"Bearer {key}"}, {
             "model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
 
@@ -49,15 +58,19 @@ class OpenAICompatible:
 
 class Gemini:
     default_url = "https://generativelanguage.googleapis.com/v1beta"
+    hears = True
 
-    def request(self, base, model, key, effort, system, content, schema):
+    def request(self, base, model, key, effort, system, content, schema, audio=None):
         config: dict = {"thinkingConfig": {"thinkingLevel": effort}}
         if schema:
             config["responseFormat"] = {"text": {"mimeType": "APPLICATION_JSON", "schema": schema}}
+        parts = [{"text": content}]
+        if audio:
+            parts.insert(0, {"inlineData": {"mimeType": audio.mime_type, "data": base64.b64encode(audio.data).decode()}})
         # The key goes in a header, so that it never appears in a URL or an error message.
         return f"{base}/models/{model}:generateContent", {"x-goog-api-key": key}, {
             "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": content}]}], "generationConfig": config}
+            "contents": [{"role": "user", "parts": parts}], "generationConfig": config}
 
     def read(self, body):
         candidate = (body.get("candidates") or [{}])[0]
@@ -71,9 +84,10 @@ class Gemini:
 
 class Anthropic:
     default_url = "https://api.anthropic.com/v1"
+    hears = False
     max_tokens = 2048  # thinking counts towards this, so leave room
 
-    def request(self, base, model, key, effort, system, content, schema):
+    def request(self, base, model, key, effort, system, content, schema, audio=None):
         output: dict = {"effort": effort}
         if schema:
             output["format"] = {"type": "json_schema", "schema": schema}
@@ -99,12 +113,16 @@ PROVIDERS: dict[str, Provider] = {"openai-compatible": OpenAICompatible(), "gemi
 
 
 async def ask(http: httpx.AsyncClient, provider: str, *, model: str, key: str, system: str, content: str,
-              schema: dict | None = None, base_url: str = "", effort: str = "low") -> Answer:
+              schema: dict | None = None, base_url: str = "", effort: str = "low",
+              audio: Audio | None = None, timeout: float | None = None) -> Answer:
     """One request. Raises httpx.HTTPError, or ValueError and its kin for an unusable answer."""
     adapter = PROVIDERS[provider]
+    if audio and not adapter.hears:
+        raise UnusableAnswer("NO_AUDIO")
     url, headers, body = adapter.request((base_url or adapter.default_url).rstrip("/"), model, key, effort, system,
-                                         content, schema)
-    response = await http.post(url, headers=headers, json=body)
+                                         content, schema, audio)
+    limit = {"timeout": timeout} if timeout else {}  # otherwise the client's own
+    response = await http.post(url, headers=headers, json=body, **limit)
     response.raise_for_status()
     try:
         return adapter.read(response.json())

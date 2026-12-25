@@ -58,6 +58,7 @@ class Understanding:
     bad_pincode: str | None = None
     city: str | None = None
     source: str = "rules"
+    spoken: bool = False  # written down from a recording, so it may be misheard
     spans: tuple[str, ...] = field(default=(), repr=False)  # raw address text, for masking
 
     def has(self, *intents: Intent) -> bool:

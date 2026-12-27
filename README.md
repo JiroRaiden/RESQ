@@ -74,9 +74,7 @@ More detail: [implementation status](docs/implementation-status.md).
 
 ## AI usage log
 
-- **Bishal** set the requirements and priorities, made the business-rule decisions, ran the LLM comparison and chose Gemini, deployed RESQ on AWS and tested the live site.
-- **Claude** (Anthropic) wrote the code, tests and documents under Bishal's direction.
-- **Gemini 3.5 Flash-Lite** works inside the product: it reads masked customer messages and writes down voice notes. Rules check its reading, and customers confirm before anything is booked. See the [LLM comparison](docs/llm-comparison.md).
+**AI usage:** I directed this project, made the product and business-rule decisions, deployed it and tested it live. The code, tests and docs were written with Claude under my direction. Gemini reads customer messages inside the product.
 
 ## Architecture
 

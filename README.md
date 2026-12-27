@@ -66,7 +66,7 @@ Open <http://localhost:8000> and enter your name. There is no password on your o
 | Gemini reading messages | **Works** on the live site, on a free key. If it is late or over its limit, the rules answer alone |
 | Voice notes | **Work** on the live site in the simulator: a Hindi one was read correctly. Tamil accuracy has not been measured |
 | Save these first | **Works.** Fixed points, not a prediction |
-| Telegram | **Built**, tested against simulated Telegram requests. Not yet confirmed with a real bot |
+| Telegram | **Built**, tested against simulated Telegram requests. Not yet tried with a real phone |
 | WhatsApp | **Built, not live.** Tested against simulated Meta requests only. Meta requires business verification before the number can chat |
 | Voice call after silence | **Simulated.** Twilio and Exotel requests are built, but no real call was placed |
 | Automatic change of a confirmed booking | **Not built.** It goes to a person, because the TMS has no cancel call |

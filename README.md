@@ -74,22 +74,9 @@ More detail: [implementation status](docs/implementation-status.md).
 
 ## AI usage log
 
-RESQ was built with Claude, Anthropic's AI, working under Bishal's direction from 23 to 27 December 2026.
-
-| Work | Who |
-|---|---|
-| Product brief, order of work and priorities | Bishal wrote the brief, with every required feature, and approved the design before coding began |
-| Inspection of the pilot pack and the TMS, design proposals | Claude |
-| Code, tests and documents | Claude wrote them |
-| Extra test conversations and the 160 messages for comparing LLMs | Claude wrote them, so they are not real customer messages |
-| Business decisions | Bishal: a confirmed "never ordered" becomes a return while doubt goes to a person; the voice call stays off by default; COD eligibility stays unknown without proof; Gemini on a free key; the AI reads almost every message; which bonus features to add |
-| Automated tests and checks against the sandbox | Claude ran them. Results are in [testing](docs/testing.md) |
-| AWS server, installation, keys, LLM comparison run | Bishal, following steps from Claude |
-| Trying the live site | Bishal: bookings in chat, voice notes, the deployment check, and the WhatsApp attempt with Meta |
-
-**AI inside the product.** Gemini 3.5 Flash-Lite reads masked customer messages and writes down voice notes. It never writes to customers and cannot start an action: rules check its reading, and the customer has to confirm. How it was chosen: [LLM comparison](docs/llm-comparison.md).
-
-Commits carry only Bishal's name; this log records the AI's share.
+- **Bishal** set the requirements and priorities, made the business-rule decisions, ran the LLM comparison and chose Gemini, deployed RESQ on AWS and tested the live site.
+- **Claude** (Anthropic) wrote the code, tests and documents under Bishal's direction.
+- **Gemini 3.5 Flash-Lite** works inside the product: it reads masked customer messages and writes down voice notes. Rules check its reading, and customers confirm before anything is booked. See the [LLM comparison](docs/llm-comparison.md).
 
 ## Architecture
 

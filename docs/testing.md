@@ -14,9 +14,15 @@ Live tests create their own free sandbox tenants. They need no key.
 
 `deploy/check.py` passed 6 of 6 against <https://13-126-32-252.sslip.io> and the live TMS: health, two access checks, a Hinglish booking, a Tamil opt-out and an English return, each recorded once. It was run on the server itself. See [deployment.md](deployment.md).
 
+## New look of the desk (27 Dec 2026)
+
+Only the page's appearance changed, plus one route that serves its fonts. The offline suite now has **1,704 tests, all passing**.
+
+In Chrome, against a simulated delivery system: filters, a booking, personal details, takeover, a team reply, giving the chat back, *Read it now*, the results table and sign-out all worked without a script error. A chat changed in one window showed its new status and messages in another without a reload. Checked at 1440, 1100 and 390 pixels wide without sideways scrolling of the page. Text colours have a contrast of at least 4.5 to 1. The new look is light only.
+
 ## Telegram (27 Dec 2026)
 
-The offline suite now has **1,700 tests, all passing**, 24 of them new in `test_telegram.py`; the 24 live TMS tests passed again. They cover a whole chat to a booking, voice notes, STOP, repeated and malformed updates, groups, restarts, lost answers, and that neither the token nor a message appears in the log.
+The offline suite then had **1,700 tests, all passing**, 24 of them new in `test_telegram.py`; the 24 live TMS tests passed again. They cover a whole chat to a booking, voice notes, STOP, repeated and malformed updates, groups, restarts, lost answers, and that neither the token nor a message appears in the log.
 
 On the live site, Bishal then held one real chat with the bot, by text in Hinglish, up to the booking confirmation.
 

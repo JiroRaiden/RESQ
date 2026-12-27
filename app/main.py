@@ -4,6 +4,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Request
@@ -37,8 +38,9 @@ RECOVERY_INTERVAL_S = 30
 FOLLOW_UP_INTERVAL_S = 15
 PHONE_INTERVAL_S = 2  # for messages that no incoming one triggers, such as a team reply
 INDEX = Path(__file__).parent / "static" / "index.html"
+FONTS = Path(__file__).parent / "static" / "fonts"
 PAGE_HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;"
+    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'self';"
                                " connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
     "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
 }
@@ -222,6 +224,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @app.get("/", include_in_schema=False)
     async def index():
         return FileResponse(INDEX, headers=PAGE_HEADERS)
+
+    @app.get("/fonts/{name}", include_in_schema=False)
+    async def font(name: Literal["inter.woff2", "inter-rupee.woff2", "jetbrains-mono.woff2"]):
+        return FileResponse(FONTS / name, media_type="font/woff2", headers={"Cache-Control": "public, max-age=604800"})
 
     app.include_router(public)
     app.include_router(console)

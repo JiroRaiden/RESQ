@@ -275,3 +275,16 @@ def test_save_these_first_lists_open_parcels_by_score_and_outreach_follows_it(ma
     http.post("/api/console/outreach", json={"count": 2})
     started = {r["awb"] for r in http.get("/api/console/queue", params={"status": "ACTIVE"}).json()["rows"]}
     assert started == {parcels["dear"], parcels["later"]}
+
+
+@pytest.mark.parametrize("name", ["inter.woff2", "inter-rupee.woff2", "jetbrains-mono.woff2"])
+def test_the_page_brings_its_own_fonts(make, name):
+    http = make(signed_in=False)
+    page, font = http.get("/"), http.get(f"/fonts/{name}")
+    assert f"url(/fonts/{name})" in page.text and "font-src 'self'" in page.headers["content-security-policy"]
+    assert font.content[:4] == b"wOF2" and font.headers["content-type"] == "font/woff2"
+
+
+def test_only_the_fonts_are_served(make):
+    http = make(signed_in=False)
+    assert {http.get(f"/fonts/{name}").status_code for name in ("inter-LICENSE.txt", "..%2findex.html", "x")} <= {404, 422}

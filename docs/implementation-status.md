@@ -41,7 +41,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
 | Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
-| Telegram | Built and tested against a simulated Telegram, 24 tests: [telegram.md](telegram.md). No real bot has been connected yet |
+| Telegram | Live since 27 Dec, 24 tests: [telegram.md](telegram.md). One real chat, by text in Hinglish, went through to the booking confirmation. Voice notes through the real bot have not been tried |
 | WhatsApp | Built for Meta's Cloud API and tested against simulated requests, 47 tests. **Not live:** RESQ was never connected to Meta. On 27 Dec Meta refused to send from the test account (error 131031, "Business Account locked") and asks for business verification, for which there are no documents. Starting a chat with someone who has not written first needs an approved template, which is not built. See [whatsapp.md](whatsapp.md) |
 | Voice notes | Tested with a simulated Gemini, and on the live site with one Hindi recording that was read correctly. It was written in Latin letters, so the replies changed from Hindi to Hinglish. Accuracy has not been measured, and no Tamil result is recorded |
 | Save these first | Works, and "Contact next 5" follows it. The points are a judgement: the pilot data does not say which parcels were delivered in the end, so they cannot be checked |

@@ -18,7 +18,9 @@ Live tests create their own free sandbox tenants. They need no key.
 
 The offline suite now has **1,700 tests, all passing**, 24 of them new in `test_telegram.py`; the 24 live TMS tests passed again. They cover a whole chat to a booking, voice notes, STOP, repeated and malformed updates, groups, restarts, lost answers, and that neither the token nor a message appears in the log.
 
-**Not tested:** Telegram's own servers. The build machine cannot reach them.
+On the live site, Bishal then held one real chat with the bot, by text in Hinglish, up to the booking confirmation.
+
+**Not tested on the real service:** voice notes, STOP, and starting in Hindi or Tamil.
 
 ## WhatsApp, voice notes and ranking (25 Dec 2026)
 

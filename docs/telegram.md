@@ -2,7 +2,9 @@
 
 A person can chat with RESQ from their own phone, typed or spoken, through a Telegram bot. It is off until `RESQ_TELEGRAM_BOT_TOKEN` is set.
 
-**Tested with a simulated Telegram only.** The requests follow Telegram's documentation of 27 Dec 2026; no real bot has been connected yet.
+**Live:** <https://t.me/resq_bishal_bot>, connected on 27 Dec 2026. Bishal held one chat in Telegram's desktop app: `/start`, "kal shaam ko bhej dijiye", the plan read back as Monday 28 December, evening, "haan", and the booking confirmation.
+
+**Not tried on the real service yet:** voice notes, STOP, and starting in Hindi or Tamil. These are tested with a simulated Telegram.
 
 ## Connecting a bot
 

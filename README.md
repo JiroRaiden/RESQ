@@ -11,6 +11,7 @@ When a cash-on-delivery parcel cannot be delivered, RESQ chats with the customer
 | Where | Name | Password |
 |---|---|---|
 | Operations console, <https://13-126-32-252.sslip.io> | any name | `resq-judges-2026` |
+| Customer chat in Telegram, <https://t.me/resq_bishal_bot> | none | none; press Start, or send `/start hindi`, `/start tamil` or `/start hinglish` |
 | Evaluation endpoints | none | none; send a TMS sandbox key |
 
 This password is public on purpose. The site holds only sandbox parcels and made-up customers, everyone shares it, and other visitors can see what you type. **Please do not enter real names, phones or addresses.**
@@ -49,7 +50,7 @@ Open <http://localhost:8000> and enter your name. There is no password on your o
 | Safety | STOP handled first, personal data masked and encrypted, promises of money blocked, abuse closed politely |
 | Operations console | Queue, filters, metrics, chat, timeline, one-click takeover, manual replies and bookings |
 | Save these first | Ranks open parcels by order value, repeated failure and reason, and says why. Fixed points, not a prediction |
-| Telegram | A real chat from any phone, typed or spoken. Off until a bot is connected: [how to connect it](docs/telegram.md) |
+| Telegram | A real chat with the live bot, [@resq_bishal_bot](https://t.me/resq_bishal_bot): [how it works](docs/telegram.md) |
 | WhatsApp | Chats through Meta's Cloud API. Built but not live, see below: [how to connect it](docs/whatsapp.md) |
 | Voice notes | Gemini writes down English, Hindi and Tamil. A typed yes is still needed before a booking. Off by default |
 | Silence | One reminder, then a person. An optional voice call can come between them; it is off by default |
@@ -66,7 +67,7 @@ Open <http://localhost:8000> and enter your name. There is no password on your o
 | Gemini reading messages | **Works** on the live site, on a free key. If it is late or over its limit, the rules answer alone |
 | Voice notes | **Work** on the live site in the simulator: a Hindi one was read correctly. Tamil accuracy has not been measured |
 | Save these first | **Works.** Fixed points, not a prediction |
-| Telegram | **Built**, tested against simulated Telegram requests. Not yet tried with a real phone |
+| Telegram | **Live.** Tried once with the real bot, by text in Hinglish, from the first message to the booking confirmation. Voice notes there are tested with a simulated Telegram only |
 | WhatsApp | **Built, not live.** Tested against simulated Meta requests only. Meta requires business verification before the number can chat |
 | Voice call after silence | **Simulated.** Twilio and Exotel requests are built, but no real call was placed |
 | Automatic change of a confirmed booking | **Not built.** It goes to a person, because the TMS has no cancel call |

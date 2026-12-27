@@ -6,7 +6,7 @@ For the three judge conversations. Every claim here points to something that can
 
 - Run `python3 deploy/check.py https://13-126-32-252.sslip.io` and sign in to the console.
 - Create one customer in the simulator and finish a booking, so there is a timeline to open.
-- Say early what is not connected: a phone provider, and WhatsApp, which is [built but not live](whatsapp.md) because Meta asks for business verification. [Telegram](telegram.md) is the way to chat from a real phone; claim it only after the bot has answered yours. Gemini is connected on a free key; when it is late or its limit is used up, the rules answer alone.
+- Say early what is not connected: a phone provider, and WhatsApp, which is [built but not live](whatsapp.md) because Meta asks for business verification. [Telegram](telegram.md) is live: judges can chat with <https://t.me/resq_bishal_bot> themselves. One real chat, by text in Hinglish, has been tried; do not claim voice notes there until you have tried one. Gemini is connected on a free key; when it is late or its limit is used up, the rules answer alone.
 
 ## 1. "Your agent booked the wrong day. Why?"
 

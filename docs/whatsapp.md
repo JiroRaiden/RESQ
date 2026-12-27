@@ -1,6 +1,9 @@
 # WhatsApp and voice notes
 
-Both are off until their settings are present. Checked against Meta's documentation on 25 Dec 2026; **no real WhatsApp message or real voice note has been tried yet**.
+Both are off until their settings are present.
+
+- **WhatsApp is built but not live.** RESQ has never been connected to Meta, so no WhatsApp message has reached or left it. On 27 Dec 2026 Meta refused to send from the test account (error 131031, "Business Account locked") and asks for business verification. The steps below follow Meta's documentation of 25 Dec 2026.
+- **Voice notes work on the live site** in the customer simulator. One Hindi recording was read correctly.
 
 ## What a tester sees
 

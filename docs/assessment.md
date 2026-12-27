@@ -133,7 +133,7 @@ Shipment statuses seen: `NDR`, `REATTEMPT_SCHEDULED`, `RTO_CONFIRMED`. Errors ar
 
 ## 7. Architecture
 
-See [architecture.md](architecture.md): one FastAPI process with SQLite. The LLM proposes, rules decide, and a journalled operation service writes.
+See [ARCHITECTURE.md](../ARCHITECTURE.md): one FastAPI process with SQLite. The LLM proposes, rules decide, and a journalled operation service writes.
 
 ## 8. Critical engineering risks
 

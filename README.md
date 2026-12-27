@@ -4,7 +4,16 @@
 
 When a cash-on-delivery parcel cannot be delivered, RESQ chats with the customer in English, Hindi, Hinglish or Tamil, agrees the next step, and records it in the Dellivery TMS. The TMS sometimes loses the reply to a write it has already processed; RESQ still books only once.
 
-**Live:** <https://13-126-32-252.sslip.io> (the console needs a password)
+**Live:** <https://13-126-32-252.sslip.io>. It stays up until at least 31 January 2027.
+
+## Test login
+
+| Where | Name | Password |
+|---|---|---|
+| Operations console, <https://13-126-32-252.sslip.io> | any name | `resq-judges-2026` |
+| Evaluation endpoints | none | none; send a TMS sandbox key |
+
+This password is public on purpose. The site holds only sandbox parcels and made-up customers, everyone shares it, and other visitors can see what you type. **Please do not enter real names, phones or addresses.**
 
 ![The operations console](docs/images/desk.png)
 
@@ -18,7 +27,7 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app
 ```
 
-Open <http://localhost:8000> and enter your name. No keys are needed: on first use RESQ creates its own free TMS sandbox account.
+Open <http://localhost:8000> and enter your name. There is no password on your own machine. No keys are needed: on first use RESQ creates its own free TMS sandbox account.
 
 ## Try it in five minutes
 
@@ -40,11 +49,47 @@ Open <http://localhost:8000> and enter your name. No keys are needed: on first u
 | Safety | STOP handled first, personal data masked and encrypted, promises of money blocked, abuse closed politely |
 | Operations console | Queue, filters, metrics, chat, timeline, one-click takeover, manual replies and bookings |
 | Save these first | Ranks open parcels by order value, repeated failure and reason, and says why. Fixed points, not a prediction |
-| WhatsApp | A real chat through Meta's Cloud API, off until configured: [how to connect it](docs/whatsapp.md) |
+| WhatsApp | Chats through Meta's Cloud API. Built but not live, see below: [how to connect it](docs/whatsapp.md) |
 | Voice notes | Gemini writes down English, Hindi and Tamil. A typed yes is still needed before a booking. Off by default |
 | Silence | One reminder, then a person. An optional voice call can come between them; it is off by default |
 
-What is unfinished or unproven is listed in [implementation status](docs/implementation-status.md). The main points: WhatsApp and voice notes are built but not yet tried with a real phone, no phone provider has been connected, Gemini runs on a free key and has read one message on the live site so far, and Hindi and Tamil wording needs a native reviewer.
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Chat in English, Hindi, Hinglish and Tamil | **Works.** Hindi and Tamil wording has not been reviewed by a native speaker |
+| Booking, address change, prepaid link, return, opt-out in the TMS | **Works**, tested against the live sandbox |
+| No duplicate booking when the TMS loses its reply | **Works**, tested against the live sandbox |
+| Console, timeline, takeover, customer simulator, reminder | **Works** |
+| Evaluation endpoints | **Work**, on the live site too |
+| Gemini reading messages | **Works** on the live site, on a free key. If it is late or over its limit, the rules answer alone |
+| Voice notes | **Work** on the live site in the simulator: a Hindi one was read correctly. Tamil accuracy has not been measured |
+| Save these first | **Works.** Fixed points, not a prediction |
+| WhatsApp | **Built, not live.** Tested against simulated Meta requests only. Meta requires business verification before the number can chat |
+| Voice call after silence | **Simulated.** Twilio and Exotel requests are built, but no real call was placed |
+| Automatic change of a confirmed booking | **Not built.** It goes to a person, because the TMS has no cancel call |
+| Separate operator accounts, several servers | **Not built** |
+
+More detail: [implementation status](docs/implementation-status.md).
+
+## AI usage log
+
+RESQ was built with Claude, Anthropic's AI, working under Bishal's direction from 23 to 27 December 2026.
+
+| Work | Who |
+|---|---|
+| Product brief, order of work and priorities | Bishal wrote the brief, with every required feature, and approved the design before coding began |
+| Inspection of the pilot pack and the TMS, design proposals | Claude |
+| Code, tests and documents | Claude wrote them |
+| Extra test conversations and the 160 messages for comparing LLMs | Claude wrote them, so they are not real customer messages |
+| Business decisions | Bishal: a confirmed "never ordered" becomes a return while doubt goes to a person; the voice call stays off by default; COD eligibility stays unknown without proof; Gemini on a free key; the AI reads almost every message; which bonus features to add |
+| Automated tests and checks against the sandbox | Claude ran them. Results are in [testing](docs/testing.md) |
+| AWS server, installation, keys, LLM comparison run | Bishal, following steps from Claude |
+| Trying the live site | Bishal: bookings in chat, voice notes, the deployment check, and the WhatsApp attempt with Meta |
+
+**AI inside the product.** Gemini 3.5 Flash-Lite reads masked customer messages and writes down voice notes. It never writes to customers and cannot start an action: rules check its reading, and the customer has to confirm. How it was chosen: [LLM comparison](docs/llm-comparison.md).
+
+Commits carry only Bishal's name; this log records the AI's share.
 
 ## Architecture
 
@@ -56,7 +101,7 @@ flowchart LR
   DESK["Operations console"] --> AG
 ```
 
-One Python process and one SQLite file. **Run one instance only.** The TMS limit of 25 requests a minute is enforced inside the process, so RESQ refuses to start a second process on the same database file (on Linux and macOS). Details, diagrams and the database schema: [architecture](docs/architecture.md).
+One Python process and one SQLite file. **Run one instance only.** The TMS limit of 25 requests a minute is enforced inside the process, so RESQ refuses to start a second process on the same database file (on Linux and macOS). Diagrams, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Stack:** Python, FastAPI, Pydantic, httpx, SQLite in WAL mode, plain HTML and JavaScript without a build step, Docker, Caddy.
 
@@ -125,7 +170,7 @@ The second call answers only after any TMS write has been confirmed, reconciled 
 ## Testing
 
 ```bash
-pytest -n 4 -m "not live"          # offline, about 15 seconds
+pytest -n 4 -m "not live"          # offline, about 20 seconds
 RESQ_LIVE_TMS=1 pytest -n 4 -m live   # real sandbox, about 90 seconds
 python -m eval.run_eval            # 300 pilot conversations
 python -m eval.compare_llms        # measure LLM providers; needs their keys. Free Gemini key: add --free-tier
@@ -136,4 +181,4 @@ On wording RESQ had not seen, 157 of 181 conversations (87%) ended correctly at 
 
 ## Documents
 
-[Discovery](docs/discovery.md) · [Architecture](docs/architecture.md) · [Assessment of the pilot pack and TMS](docs/assessment.md) · [Evaluation](docs/evaluation.md) · [Choosing an LLM](docs/llm-comparison.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) · [Walkthrough notes](docs/walkthrough_notes.md) · [Implementation status](docs/implementation-status.md)
+[Discovery](docs/discovery.md) · [Architecture](ARCHITECTURE.md) · [Assessment of the pilot pack and TMS](docs/assessment.md) · [Evaluation](docs/evaluation.md) · [Choosing an LLM](docs/llm-comparison.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) · [Walkthrough notes](docs/walkthrough_notes.md) · [Implementation status](docs/implementation-status.md)

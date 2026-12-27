@@ -28,8 +28,8 @@ One server is a requirement, not a starting point. The TMS rate limiter and the 
 
 ## Before the evaluation
 
-- `ENABLE_EVAL_HOOKS=true` is set by the script. These routes have no login, because the contract has none; each caller brings a TMS key. Turn them off after the event.
-- All console users share one password.
+- `ENABLE_EVAL_HOOKS=true` is set by the script. These routes have no login, because the contract has none; each caller brings a TMS key. **Leave them on until 31 January 2027**, when judging ends; the same goes for the server.
+- All console users share one password. For the judging, it is replaced by the public one in the README. Someone with it can create test customers, take over chats and send made-up messages, and so use up the request limit or the free Gemini allowance for others; it gives no access to the server, its keys or real customers.
 
 ## Connecting Gemini
 
@@ -69,12 +69,13 @@ Updating restarts RESQ for a few seconds. Conversations continue where they were
 
 ## What was checked, and what was not
 
-| Checked on 23 Dec 2026, on the AWS server | Result |
+| Checked on the AWS server, on 23 Dec 2026 unless stated | Result |
 |---|---|
 | Installation with `setup.sh` | RESQ running |
 | Console opened in a browser over HTTPS, and signed in | Worked |
-| `deploy/check.py` against the public address, live TMS | All 6 checks passed. **It was run on the server itself**, not from another machine, and before Gemini was connected. It has not been repeated since |
+| `deploy/check.py` against the public address, live TMS | All 6 checks passed. **It was run on the server itself**, not from another machine, and before Gemini was connected. Repeated on 27 Dec with Gemini connected, again on the server: 6 of 6. The first run, right after an update, found the site not yet answering; `setup.sh` now waits for it |
 | Gemini, after the update, one message in the simulator | "I'm back from my trip on Friday, anytime after lunch works" was read back as Friday 25 December, **afternoon**. The rules alone read it as morning, so Gemini must have answered. The usage count and the failure log have not been read, so how often it answers in time is unknown |
+| Voice note, 27 Dec, a Hindi test customer in the simulator | "kal shaam ko bhej dijiye" was written down correctly and read back as Monday 28 December, evening |
 
 | Checked on 23 Dec 2026, on a development machine | Result |
 |---|---|

@@ -22,7 +22,7 @@ RESQ_PUBLIC_URL=https://$site
 RESQ_CONSOLE_PASSWORD=$password
 # Keep a copy somewhere safe: without this key the stored personal data cannot be read.
 RESQ_SECRET_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
-# The judges' evaluator needs these routes. Turn off after the event.
+# The judges' evaluator needs these routes. Leave them on until judging ends, 31 January 2027.
 ENABLE_EVAL_HOOKS=true
 EOF
   echo "Secrets were written to deploy/.env. Read the console password there."
@@ -33,4 +33,8 @@ fi
 
 docker compose up -d --build --wait
 docker compose up -d --force-recreate --no-deps caddy  # it does not notice an updated Caddyfile
+if ! curl -fsS -o /dev/null --max-time 10 --retry 20 --retry-delay 2 --retry-all-errors "https://$site/healthz" 2>/dev/null; then
+  echo "RESQ started, but https://$site does not answer yet. Check ports 80 and 443, then: docker compose -f deploy/compose.yaml logs caddy" >&2
+  exit 1
+fi
 echo "RESQ is running. Next: python3 deploy/check.py https://$site"

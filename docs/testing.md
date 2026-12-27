@@ -24,7 +24,9 @@ The offline suite now has **1,676 tests, all passing**; the 24 live TMS tests pa
 - Six protections were removed one at a time (signature, typed yes, silence after STOP, 24 hours, media host, no resend after a lost answer); the tests failed each time.
 - The desk was driven in Chrome at 1400 and 390 pixels wide, without script errors. The Caddy size limits were checked with a real Caddy.
 
-**Not tested:** a real phone, a real recording, and Meta's own servers.
+On 27 Dec Bishal tried a real Hindi voice note on the live site: it was read correctly.
+
+**Not tested:** WhatsApp on a real phone, and Meta's own servers.
 
 ## LLM reading almost every message (23 Dec 2026)
 

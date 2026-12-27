@@ -36,13 +36,13 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 
 | Feature | What is missing |
 |---|---|
-| LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers; the Gemini one also with a real model in the comparison. It reads almost every message; a write needs the rules to see the yes too. The live site uses Gemini 3.5 Flash-Lite on a free key, for made-up customers only: one message was read as only Gemini reads it, see [deployment.md](deployment.md). No whole conversation has been checked with a real model |
+| LLM understanding | Adapters for Gemini, Anthropic and OpenAI-compatible hosts, tested with simulated providers; the Gemini one also with a real model in the comparison. It reads almost every message; a write needs the rules to see the yes too. The live site uses Gemini 3.5 Flash-Lite on a free key, for made-up customers only: one message was read as only Gemini reads it, see [deployment.md](deployment.md). No whole conversation with a real model has been recorded and checked step by step |
 | LLM provider comparison | Final for now: Gemini 3.5 Flash-Lite on a free key, chosen for the demonstration although it was too slow for the limit set in advance. Gemini 3.8 Flash unfinished, Anthropic not measured. See [llm-comparison.md](llm-comparison.md) |
 | Hindi and Tamil wording | Review by a native speaker |
 | Brand rules | The pilot pack gives none, so all requested actions are allowed until `RESQ_BRANDS_FILE` says otherwise |
 | Voice fallback | Simulator works. Twilio and Exotel requests are built but no real call was placed. Exotel key presses are not read |
-| WhatsApp | Built for Meta's Cloud API and tested against simulated requests, 47 tests. **No real message has been sent.** Starting a chat with someone who has not written first needs an approved template, which is not built. See [whatsapp.md](whatsapp.md) |
-| Voice notes | Tested with a simulated Gemini. No real recording has been tried, and accuracy in Hindi and Tamil is unknown |
+| WhatsApp | Built for Meta's Cloud API and tested against simulated requests, 47 tests. **Not live:** RESQ was never connected to Meta. On 27 Dec Meta refused to send from the test account (error 131031, "Business Account locked") and asks for business verification, for which there are no documents. Starting a chat with someone who has not written first needs an approved template, which is not built. See [whatsapp.md](whatsapp.md) |
+| Voice notes | Tested with a simulated Gemini, and on the live site with one Hindi recording that was read correctly. It was written in Latin letters, so the replies changed from Hindi to Hinglish. Accuracy has not been measured, and no Tamil result is recorded |
 | Save these first | Works, and "Contact next 5" follows it. The points are a judgement: the pilot data does not say which parcels were delivered in the end, so they cannot be checked |
 
 ## Not implemented
@@ -57,7 +57,7 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 |---|---|
 | Gemini for real customers | A paid Gemini key and a new latency measurement; also needed to finish 3.8 Flash |
 | Comparison with Anthropic | A Claude key. Left out for now by decision |
-| Real WhatsApp messages | A Meta developer account with its free test number |
+| Real WhatsApp messages | Business verification by Meta |
 | Real phone calls | An account with Twilio or Exotel |
 
 ## Gates
@@ -77,5 +77,5 @@ Updated 23 Dec 2026, after the AWS deployment. "Completed" means built and cover
 | 11 Human takeover | Passed | Enforced in the backend; `test_takeover.py` and a run in Chrome |
 | 12 Timeline | Passed | Append-only in the database; all required event types |
 | 13 Evaluation contract | Passed | `test_eval_hooks.py`; over HTTPS with `deploy/check.py`. The judges' own evaluator has not been seen |
-| 14 Deploy and demonstrate | Passed | Live at <https://13-126-32-252.sslip.io>; console opened and signed in from a browser. `deploy/check.py` passed 6 of 6, run on the server itself |
+| 14 Deploy and demonstrate | Passed | Live at <https://13-126-32-252.sslip.io>; console opened and signed in from a browser. `deploy/check.py` passed 6 of 6 on 23 and 27 Dec, run on the server itself |
 | 15 Documentation | Passed | README steps followed in a new clone; commands in the deployment guide run where possible |

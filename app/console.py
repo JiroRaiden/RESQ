@@ -112,7 +112,8 @@ async def session(request: Request):
         name = None
     return {"name": name, "needs_password": bool(services.settings.console_password),
             "available": bool(services.settings.console_password) or _is_local(request),
-            "simulator": services.settings.enable_simulator, "voice_notes": services.llm.can_hear}
+            "simulator": services.settings.enable_simulator, "voice_notes": services.llm.can_hear,
+            "telegram": services.telegram.username if name else None}
 
 
 @public.post("/session")

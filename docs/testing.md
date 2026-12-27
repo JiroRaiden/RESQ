@@ -14,9 +14,15 @@ Live tests create their own free sandbox tenants. They need no key.
 
 `deploy/check.py` passed 6 of 6 against <https://13-126-32-252.sslip.io> and the live TMS: health, two access checks, a Hinglish booking, a Tamil opt-out and an English return, each recorded once. It was run on the server itself. See [deployment.md](deployment.md).
 
+## Telegram (27 Dec 2026)
+
+The offline suite now has **1,700 tests, all passing**, 24 of them new in `test_telegram.py`; the 24 live TMS tests passed again. They cover a whole chat to a booking, voice notes, STOP, repeated and malformed updates, groups, restarts, lost answers, and that neither the token nor a message appears in the log.
+
+**Not tested:** Telegram's own servers. The build machine cannot reach them.
+
 ## WhatsApp, voice notes and ranking (25 Dec 2026)
 
-The offline suite now has **1,676 tests, all passing**; the 24 live TMS tests passed again. 49 are new, 47 of them in `test_whatsapp.py`.
+The offline suite had **1,676 tests, all passing**; the 24 live TMS tests passed again. 49 are new, 47 of them in `test_whatsapp.py`.
 
 - Meta and Gemini are simulated from their documentation: signatures, repeated and out-of-order requests, delivery reports, lost answers, an expired token, a restart in the middle of a send.
 - A spoken date in English, Hindi and Tamil is read back; a spoken yes books nothing, a typed one books once.

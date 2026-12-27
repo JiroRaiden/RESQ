@@ -123,17 +123,17 @@ CREATE TABLE IF NOT EXISTS voice_calls (
     digit TEXT,
     created_at TEXT NOT NULL
 );
--- Real WhatsApp chats. The number is encrypted and `contact` is its keyed hash.
-CREATE TABLE IF NOT EXISTS whatsapp_contacts (
+-- Chats on real phones. The number is encrypted. `contact` is the channel and a keyed hash, such as "telegram:1a2b".
+CREATE TABLE IF NOT EXISTS phone_contacts (
     contact TEXT PRIMARY KEY,
     address_enc BLOB NOT NULL,
     conversation_id TEXT REFERENCES conversations(id),  -- the chat this phone is in now
     last_inbound_at REAL NOT NULL  -- WhatsApp allows free text for 24 hours after this
 );
-CREATE INDEX IF NOT EXISTS ix_whatsapp_contacts_conversation ON whatsapp_contacts(conversation_id);
--- Stored before Meta gets its answer, so that a restart loses nothing.
-CREATE TABLE IF NOT EXISTS whatsapp_inbox (
-    id TEXT PRIMARY KEY,  -- Meta's message id: a repeated delivery is ignored
+CREATE INDEX IF NOT EXISTS ix_phone_contacts_conversation ON phone_contacts(conversation_id);
+-- Stored before the provider gets its answer, so that a restart loses nothing.
+CREATE TABLE IF NOT EXISTS phone_inbox (
+    id TEXT PRIMARY KEY,  -- from the provider: a repeated delivery is ignored
     contact TEXT NOT NULL,
     payload_enc BLOB,  -- removed once handled
     state TEXT NOT NULL CHECK (state IN ('NEW', 'DONE', 'STARTED', 'IGNORED', 'FAILED')),
@@ -141,20 +141,20 @@ CREATE TABLE IF NOT EXISTS whatsapp_inbox (
     next_at REAL NOT NULL,
     received_at REAL NOT NULL
 );
-CREATE INDEX IF NOT EXISTS ix_whatsapp_inbox_new ON whatsapp_inbox(next_at) WHERE state='NEW';
+CREATE INDEX IF NOT EXISTS ix_phone_inbox_new ON phone_inbox(next_at) WHERE state='NEW';
 -- Written in the same transaction as the message itself.
-CREATE TABLE IF NOT EXISTS whatsapp_outbox (
+CREATE TABLE IF NOT EXISTS phone_outbox (
     message_id TEXT PRIMARY KEY REFERENCES messages(id),
     conversation_id TEXT NOT NULL REFERENCES conversations(id),
     state TEXT NOT NULL DEFAULT 'PENDING' CHECK (state IN
         ('PENDING', 'SENDING', 'SENT', 'DELIVERED', 'READ', 'FAILED', 'UNKNOWN')),
-    wamid TEXT,
+    provider_id TEXT,
     code TEXT,
     attempts INTEGER NOT NULL DEFAULT 0,
     next_at REAL NOT NULL DEFAULT 0
 );
-CREATE INDEX IF NOT EXISTS ix_whatsapp_outbox_pending ON whatsapp_outbox(conversation_id) WHERE state='PENDING';
-CREATE INDEX IF NOT EXISTS ix_whatsapp_outbox_wamid ON whatsapp_outbox(wamid);
+CREATE INDEX IF NOT EXISTS ix_phone_outbox_pending ON phone_outbox(conversation_id) WHERE state='PENDING';
+CREATE INDEX IF NOT EXISTS ix_phone_outbox_provider ON phone_outbox(provider_id);
 -- Messages that were spoken. The recording itself is never stored.
 CREATE TABLE IF NOT EXISTS voice_notes (
     message_id TEXT PRIMARY KEY REFERENCES messages(id)

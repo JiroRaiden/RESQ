@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     whatsapp_verify_token: str = Field("", repr=False)
     whatsapp_api_base: str = "https://graph.facebook.com/v26.0"
 
+    # A Telegram bot for chats from real phones. The token from @BotFather is all it needs.
+    telegram_bot_token: str = Field("", repr=False)
+
     enable_eval_hooks: bool = Field(False, validation_alias="ENABLE_EVAL_HOOKS")
 
     @property

@@ -57,7 +57,8 @@ flowchart TB
 | `app/pincode.py` | Format, recognition, serviceability, COD eligibility | Guess a missing answer |
 | `app/db.py` | Schema, transactions, event log | Update or delete events |
 | `app/voice_fallback.py` | Provider adapter and simulator | Report a simulated call as real |
-| `app/whatsapp.py` | Meta webhook, inbox, outbox, recordings. Details in [whatsapp.md](docs/whatsapp.md) | Decide what to say, or store a recording |
+| `app/phone_chat.py` | Inbox, outbox and recordings of phone channels | Decide what to say, or store a recording |
+| `app/telegram.py`, `app/whatsapp.py` | How each channel receives and sends: [telegram.md](docs/telegram.md), [whatsapp.md](docs/whatsapp.md) | Log a token or a phone number |
 
 ## 3. Message data flow
 
@@ -208,9 +209,9 @@ erDiagram
   shipments ||--o{ ingested_ndrs : "came from"
   conversations ||--o| voice_calls : "may lead to"
   messages ||--o| voice_notes : "was spoken"
-  messages ||--o| whatsapp_outbox : "sent through"
-  whatsapp_contacts |o--o| conversations : "chats in"
-  whatsapp_contacts ||--o{ whatsapp_inbox : wrote
+  messages ||--o| phone_outbox : "sent through"
+  phone_contacts |o--o| conversations : "chats in"
+  phone_contacts ||--o{ phone_inbox : wrote
   shipments {
     text tenant_id PK
     text awb PK
@@ -290,7 +291,7 @@ erDiagram
 | `tms_operations` | The write journal that prevents duplicate bookings |
 | `shipment_events` | The timeline of each parcel |
 | `voice_calls`, `voice_notes` | At most one fallback call for each chat; which messages were spoken |
-| `whatsapp_contacts`, `whatsapp_inbox`, `whatsapp_outbox` | Which phone is in which chat, and messages waiting to be handled or sent |
+| `phone_contacts`, `phone_inbox`, `phone_outbox` | Which phone is in which chat, and messages waiting to be handled or sent |
 | `llm_usage` | Tokens and cost of each LLM answer |
 
 - `shipment_events` is append-only. Database triggers reject `UPDATE` and `DELETE`.
@@ -380,3 +381,4 @@ The rate limiter and the conversation locks are **local to one process**. RESQ t
 | One shared desk password | Enough for a demonstration | Operators are not told apart reliably. A real rollout needs Dellivery's login |
 | "Save these first" uses fixed points | Easy to explain and to change | A judgement, not a prediction. The pilot data has no delivery outcomes to learn from |
 | A plain HTML console | No build step, one file to serve | Harder to extend than a component framework |
+| Telegram asked by polling, not by webhook | No address to open or protect, and one setting to connect it | One request always open, and one program for each bot |

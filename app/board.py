@@ -35,7 +35,7 @@ SELECT s.tenant_id, s.awb, s.brand, s.reason_code AS reason, s.city, s.cod_amoun
            AND o.action='rto' AND o.state IN ('SUCCEEDED','RECONCILED')) AS returned_at,
        (SELECT o.state FROM tms_operations o WHERE o.tenant_id=s.tenant_id AND o.awb=s.awb
            ORDER BY o.state IN ('PENDING','IN_PROGRESS','UNKNOWN','ESCALATED') DESC, o.rowid DESC LIMIT 1) AS last_write,
-       CASE WHEN EXISTS (SELECT 1 FROM whatsapp_contacts w WHERE w.conversation_id=c.id) THEN 'whatsapp' END AS channel
+       (SELECT substr(p.contact, 1, instr(p.contact, ':') - 1) FROM phone_contacts p WHERE p.conversation_id=c.id) AS channel
 FROM shipments s LEFT JOIN conversations c ON c.rowid =
      (SELECT MAX(rowid) FROM conversations l WHERE l.tenant_id=s.tenant_id AND l.awb=s.awb)
 """
@@ -191,7 +191,7 @@ class Board:
                      "delivery": m["delivery"], "delivery_code": m["code"]}
                     for m in self._db.all(
                         "SELECT m.*, o.state AS delivery, o.code, v.message_id IS NOT NULL AS spoken FROM messages m"
-                        " JOIN conversations c ON c.id=m.conversation_id LEFT JOIN whatsapp_outbox o ON o.message_id=m.id"
+                        " JOIN conversations c ON c.id=m.conversation_id LEFT JOIN phone_outbox o ON o.message_id=m.id"
                         " LEFT JOIN voice_notes v ON v.message_id=m.id"
                         " WHERE c.tenant_id=? AND c.awb=? ORDER BY m.rowid", (tenant_id, awb))]
         writes = [{"id": o["id"], "action": o["action"], "state": o["state"], "sync": _sync(o["state"]), "code": o["code"],

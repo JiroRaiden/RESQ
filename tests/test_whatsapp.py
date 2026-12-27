@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import datetime
 
 import httpx
 import pytest
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import Services, create_app
+from app.operations import IST
 from tests.conftest import TODAY
 from tests.fake_tms import FakeTMS
 from tests.test_console import detail
@@ -66,16 +68,16 @@ class Gemini(httpx.AsyncBaseTransport):
 
 class Desk:
     def __init__(self, path, **overrides):
+        self.telegram = overrides.pop("telegram", None)
         self.meta, self.gemini, self.tms, self.count = Meta(), Gemini(), FakeTMS(TODAY, 0), 0
         self.settings = Settings(_env_file=None, db_path=str(path), tms_api_key="k", poll_interval_s=0, reconcile_delays_s=(0, 0, 0),
                                  tms_backoff_base_s=0, tms_rate_window_s=0.001, **{**SETTINGS, **overrides})
         self.open()
 
     def open(self):
-        self.services = Services(self.settings, tms_transport=self.tms, llm_transport=self.gemini, whatsapp_transport=self.meta)
+        self.services = Services(self.settings, tms_transport=self.tms, llm_transport=self.gemini, whatsapp_transport=self.meta,
+                                 telegram_transport=self.telegram)
         self.services.operations._today = lambda: TODAY
-        from datetime import datetime
-        from app.operations import IST
         self.services.agent._now = lambda: datetime(2026, 12, 23, 9, tzinfo=IST)
         self.http = TestClient(create_app(self.settings, self.services), client=("127.0.0.1", 1), base_url="http://127.0.0.1")
         self.http.__enter__()
@@ -118,11 +120,11 @@ class Desk:
         return self.meta.texts[-1]
 
     def parcel(self):
-        row = self.db.one("SELECT c.* FROM conversations c JOIN whatsapp_contacts w ON w.conversation_id=c.id")
+        row = self.db.one("SELECT c.* FROM conversations c JOIN phone_contacts w ON w.conversation_id=c.id")
         return dict(row)
 
     def outbox(self):
-        return [(r["state"], r["code"]) for r in self.db.all("SELECT * FROM whatsapp_outbox ORDER BY rowid")]
+        return [(r["state"], r["code"]) for r in self.db.all("SELECT * FROM phone_outbox ORDER BY rowid")]
 
 
 @pytest.fixture
@@ -145,7 +147,7 @@ def test_address_check_needs_the_chosen_word(desk):
 def test_an_unsigned_or_wrongly_signed_request_changes_nothing(desk):
     assert desk.http.post("/api/whatsapp", json=desk.message("hi")).status_code == 403
     assert desk.post(desk.message("hi"), secret=b"other").status_code == 403
-    assert desk.db.one("SELECT COUNT(*) FROM whatsapp_inbox")[0] == 0
+    assert desk.db.one("SELECT COUNT(*) FROM phone_inbox")[0] == 0
 
 
 @pytest.mark.parametrize("missing", ["whatsapp_token", "whatsapp_app_secret", "whatsapp_verify_token", "whatsapp_phone_number_id"])
@@ -253,7 +255,7 @@ def test_a_person_known_only_by_a_whatsapp_id_can_chat(desk):
 
 
 def test_new_parcels_are_limited(desk, monkeypatch):
-    monkeypatch.setattr("app.whatsapp.STARTS_PER_HOUR", 2)
+    monkeypatch.setattr("app.phone_chat.STARTS_PER_HOUR", 2)
     desk.says("start", "start", "start")
     assert desk.db.one("SELECT COUNT(*) FROM conversations")[0] == 2
 
@@ -323,7 +325,7 @@ def test_a_message_that_never_left_is_sent_again_and_later_ones_wait(desk, fault
     time.sleep(.2)
     assert desk.meta.sent == []
     with desk.db.transaction() as tx:
-        tx.execute("UPDATE whatsapp_outbox SET next_at=0")
+        tx.execute("UPDATE phone_outbox SET next_at=0")
     desk.settle()
     assert ["Which day" in t for t in desk.meta.texts] == [True, False]
 
@@ -339,7 +341,7 @@ def test_a_restart_loses_no_message_and_repeats_none(desk):
     desk.close()
     desk.open()
     with desk.db.transaction() as tx:
-        tx.execute("UPDATE whatsapp_outbox SET state='SENDING'")  # stopped during a send
+        tx.execute("UPDATE phone_outbox SET state='SENDING'")  # stopped during a send
     desk.services.whatsapp.accept(desk.message("24 December evening"))  # stored, then stopped before handling it
     desk.close()
     desk.open()
@@ -352,11 +354,11 @@ def test_a_failing_delivery_system_is_tried_again(desk):
     real = desk.services.gateway.client
     desk.services.gateway.client = lambda t: (_ for _ in ()).throw(httpx.ConnectError("x"))
     desk.post(desk.message("Hi"))
-    while not desk.db.one("SELECT attempts FROM whatsapp_inbox WHERE attempts=1"):
+    while not desk.db.one("SELECT attempts FROM phone_inbox WHERE attempts=1"):
         time.sleep(.01)
     desk.services.gateway.client = real
     with desk.db.transaction() as tx:
-        tx.execute("UPDATE whatsapp_inbox SET next_at=0")
+        tx.execute("UPDATE phone_inbox SET next_at=0")
     desk.settle()
     assert len(desk.meta.sent) == 1
 
@@ -370,7 +372,7 @@ def test_the_phone_number_is_nowhere_in_clear_text(desk, caplog):
     desk.says("hello")
     dump = "\n".join(desk.db.connection.iterdump())
     assert "9812345678" not in dump and "9812345678" not in caplog.text and "meta-token" not in dump + caplog.text
-    assert desk.db.one("SELECT COUNT(*) FROM whatsapp_inbox WHERE payload_enc IS NOT NULL")[0] == 0
+    assert desk.db.one("SELECT COUNT(*) FROM phone_inbox WHERE payload_enc IS NOT NULL")[0] == 0
 
 
 # Voice notes

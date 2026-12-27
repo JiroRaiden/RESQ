@@ -245,6 +245,8 @@ class Agent:
                 return repeat
             understood = nlu.understand(text, self._today(), asked=conv.memory.asked, brand=conv.brand.name)
             understood = replace(understood, spoken=spoken)
+            if spoken and conv.language in ("hi", "hinglish") and understood.language in ("hi", "hinglish"):
+                understood = replace(understood, language=conv.language)  # the script is the model's choice, not the customer's
             inbound = self._store_inbound(conv, text, understood, message_id, arrived)
             if conv.state is S.OPTED_OUT:
                 return []
@@ -982,9 +984,9 @@ class Agent:
                    " VALUES (?,?,?,?,?,?,?,?)",
                    (message_id, conv.id, sender, masked, reply_to, dedupe_key, at or time.time(), utcnow()))
         self._vault(conv, f"message:{message_id}", text, tx)
-        if sender != "customer":  # a chat on a real phone: app/whatsapp.py sends it from here
-            tx.execute("INSERT INTO whatsapp_outbox (message_id, conversation_id) SELECT ?, conversation_id"
-                       " FROM whatsapp_contacts WHERE conversation_id=? LIMIT 1", (message_id, conv.id))
+        if sender != "customer":  # a chat on a real phone: app/phone_chat.py sends it from here
+            tx.execute("INSERT INTO phone_outbox (message_id, conversation_id) SELECT ?, conversation_id"
+                       " FROM phone_contacts WHERE conversation_id=? LIMIT 1", (message_id, conv.id))
         return message_id
 
     def _store_inbound(self, conv, text, u, message_id, arrived) -> str:

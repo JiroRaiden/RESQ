@@ -49,6 +49,7 @@ Open <http://localhost:8000> and enter your name. There is no password on your o
 | Safety | STOP handled first, personal data masked and encrypted, promises of money blocked, abuse closed politely |
 | Operations console | Queue, filters, metrics, chat, timeline, one-click takeover, manual replies and bookings |
 | Save these first | Ranks open parcels by order value, repeated failure and reason, and says why. Fixed points, not a prediction |
+| Telegram | A real chat from any phone, typed or spoken. Off until a bot is connected: [how to connect it](docs/telegram.md) |
 | WhatsApp | Chats through Meta's Cloud API. Built but not live, see below: [how to connect it](docs/whatsapp.md) |
 | Voice notes | Gemini writes down English, Hindi and Tamil. A typed yes is still needed before a booking. Off by default |
 | Silence | One reminder, then a person. An optional voice call can come between them; it is off by default |
@@ -65,6 +66,7 @@ Open <http://localhost:8000> and enter your name. There is no password on your o
 | Gemini reading messages | **Works** on the live site, on a free key. If it is late or over its limit, the rules answer alone |
 | Voice notes | **Work** on the live site in the simulator: a Hindi one was read correctly. Tamil accuracy has not been measured |
 | Save these first | **Works.** Fixed points, not a prediction |
+| Telegram | **Built**, tested against simulated Telegram requests. Not yet confirmed with a real bot |
 | WhatsApp | **Built, not live.** Tested against simulated Meta requests only. Meta requires business verification before the number can chat |
 | Voice call after silence | **Simulated.** Twilio and Exotel requests are built, but no real call was placed |
 | Automatic change of a confirmed booking | **Not built.** It goes to a person, because the TMS has no cancel call |
@@ -103,7 +105,8 @@ One Python process and one SQLite file. **Run one instance only.** The TMS limit
 | `app/console.py`, `app/board.py`, `app/static/index.html` | Operations console, simulator and metrics |
 | `app/ingest.py`, `app/tenants.py`, `app/db.py`, `app/config.py` | Polling, TMS accounts, schema and timeline, settings and brand rules |
 | `app/voice_fallback.py` | Optional voice call, simulated unless configured |
-| `app/whatsapp.py` | Meta's webhook, inbox, outbox and voice note download |
+| `app/phone_chat.py` | What phone channels share: inbox, outbox, voice notes, limits |
+| `app/telegram.py`, `app/whatsapp.py` | The two channels |
 | `eval/`, `tests/`, `deploy/` | Evaluation, tests, hosting |
 
 ## Settings

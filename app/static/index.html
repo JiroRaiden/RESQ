@@ -221,6 +221,7 @@ dialog form { display: grid; gap: 12px; }
 <dialog id="dialog"><form method="dialog">
   <h2>New test customer</h2>
   <p class="small soft">Creates a failed delivery in the delivery sandbox and sends the first message. No real person is contacted.</p>
+  <p class="small" id="own-phone" hidden></p>
   <label>Why the delivery failed<select name="reason"></select></label>
   <label>Customer's language<select name="language"></select></label>
   <div class="inline"><button class="go" value="ok">Create customer</button><button value="cancel" formnovalidate>Cancel</button></div>
@@ -236,7 +237,8 @@ const STACK = ["ACTIVE", "NEEDS_HUMAN", "RESCUED", "OPTED_OUT", "RTO_CONFIRMED",
 const REASON = { CUSTOMER_NOT_REACHABLE: "Not reachable", ADDRESS_ISSUE: "Address problem", FUTURE_DELIVERY_REQUESTED: "Asked for later", CUSTOMER_REFUSED: "Refused", COD_NOT_READY: "Cash not ready" };
 const EASE = { FUTURE_DELIVERY_REQUESTED: "customer wants it later", CUSTOMER_NOT_REACHABLE: "one reply can fix it", COD_NOT_READY: "can pay online", ADDRESS_ISSUE: "needs an address", CUSTOMER_REFUSED: "customer refused it" };
 const DELIVERY = { PENDING: "sending", SENDING: "sending", SENT: "sent", DELIVERED: "delivered", READ: "read", UNKNOWN: "may not have arrived", FAILED: "not delivered" };
-const UNSENT = { 190: "the WhatsApp access token has expired", 131030: "this phone is not on the tester list", 131047: "24 hours have passed since the customer wrote", WINDOW_CLOSED: "24 hours have passed since the customer wrote" };
+const UNSENT = { 401: "the Telegram token is not valid", 403: "the customer blocked the bot", 190: "the WhatsApp access token has expired", 131030: "this phone is not on the tester list", 131047: "24 hours have passed since the customer wrote", WINDOW_CLOSED: "24 hours have passed since the customer wrote" };
+const CHANNEL = { whatsapp: "WhatsApp", telegram: "Telegram" };
 const LANG = { en: "English", hi: "Hindi", hinglish: "Hinglish", ta: "Tamil" };
 const SLOT = { morning: "morning", afternoon: "afternoon", evening: "evening" };
 const ACTION = { reattempt: "New delivery attempt", address: "Address change", "payment-mode": "Change to online payment", rto: "Return to sender", "opt-out": "Stop messages" };
@@ -307,10 +309,14 @@ async function run(button, work, done) {
 // Sign in
 async function showSignIn() {
   const s = await fetch("/api/session").then(r => r.json());
-  state.simulator = s.simulator; state.voice = s.voice_notes;
+  state.simulator = s.simulator; state.voice = s.voice_notes; phoneLink(s.telegram);
   if (s.name) { state.me = s.name; $("#sign").hidden = true; $("#app").hidden = false; $("#who").textContent = s.name; $("#new").hidden = !s.simulator; return refresh(); }
   state.me = null; $("#app").hidden = true; $("#sign").hidden = false; $("#pw").hidden = !s.needs_password;
   $("#sign-note").textContent = s.available ? "" : ERROR.PASSWORD_NOT_CONFIGURED;
+}
+function phoneLink(bot) {
+  const url = "https://t.me/" + bot; $("#own-phone").hidden = !bot;
+  if (bot) $("#own-phone").replaceChildren("Or chat from your own phone in Telegram: ", el("a", { href: url, target: "_blank", rel: "noopener" }, "t.me/" + bot), ". Use made-up details only.");
 }
 $("#sign form").addEventListener("submit", async e => {
   e.preventDefault();
@@ -388,7 +394,7 @@ function drawQueue(q) {
   const rows = q.rows.map(r => el("button", { className: "row", "aria-current": String(state.open?.awb === r.awb && state.open?.tenant_id === r.tenant_id), onclick: () => open(r) },
     el("b", {}, r.brand), badge(r.status, STATUS[r.status]),
     el("span", { className: "small" }, `${REASON[r.reason] || r.reason}, ${r.city || "city unknown"}`), el("span", { className: "small soft" }, LANG[r.language] || ""),
-    el("span", { className: "small soft num" }, r.awb), el("span", { className: "small soft num" }, r.owner ? `with ${r.owner}` : r.channel ? "on WhatsApp" : when(r.updated_at)),
+    el("span", { className: "small soft num" }, r.awb), el("span", { className: "small soft num" }, r.owner ? `with ${r.owner}` : r.channel ? "on " + CHANNEL[r.channel] : when(r.updated_at)),
     state.urgent && el("span", { className: "why" }, el("b", { className: "num" }, String(r.priority.score)), el("span", { className: "small" }, reasons(r)))));
   if (state.urgent && rows.length) rows.unshift(el("p", { className: "note small soft" }, "Scored out of 100 by fixed rules: up to 40 points for the order value, 30 for a repeated failure and 30 for how easily a chat can fix the reason. It is not a prediction."));
   if (!rows.length) rows.push(el("div", { className: "empty" }, el("p", {}, all ? "No shipments have this status." : "No failed deliveries match. Fetch new failures, or create a test customer to try RESQ.")));
@@ -426,7 +432,7 @@ function drawOne(d) {
     const head = el("div", { className: "top" },
       el("div", { className: "line" }, el("button", { className: "back", onclick: () => { $("#desk").classList.remove("open"); state.open = null; refresh(); } }, "Back to queue"),
         el("h2", { style: "flex:1" }, `${d.brand}: ${d.items.join(", ") || "order"}`), badge(d.status, STATUS[d.status])),
-      el("p", { className: "small" }, `${REASON[d.reason] || d.reason}. Attempt ${d.attempt_no ?? "?"}, ₹${d.cod_amount ?? "?"} on delivery. ${LANG[d.language] || ""}.${d.channel ? " This is a real WhatsApp chat." : ""}`),
+      el("p", { className: "small" }, `${REASON[d.reason] || d.reason}. Attempt ${d.attempt_no ?? "?"}, ₹${d.cod_amount ?? "?"} on delivery. ${LANG[d.language] || ""}.${d.channel ? ` This is a real ${CHANNEL[d.channel]} chat.` : ""}`),
       el("div", { className: "line small" }, el("span", { className: "num" }, d.awb),
         shown ? el("span", {}, `${d.customer.name}, ${d.customer.phone}, ${typeof a === "object" ? [a.line1, a.landmark, a.city, a.pincode].filter(Boolean).join(", ") : a}`)
               : el("button", { className: "plain", title: "This is recorded in the timeline", onclick: e => run(e.target, async () => { state.revealed = await api(`/console/shipments/${d.tenant_id}/${encodeURIComponent(d.awb)}/reveal`, {}); drawn.chat = null; }) }, "Show personal details")));
